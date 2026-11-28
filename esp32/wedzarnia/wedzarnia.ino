@@ -19,6 +19,7 @@
   Nowy program musi się zgłosić w sieci w ciągu 5 minut, inaczej ESP32 wraca do poprzedniego.
 
   Bezpieczeństwo:
+  - regulacja komory: histereza albo PID (grzałka sterowana proporcjonalnie w oknie 10 s, automatyczne strojenie),
   - grzałka działa tylko w trakcie wędzenia (START) i tylko przy poprawnym odczycie komory,
   - przegrzanie komory, brak sondy komory przez 5 min, maks. czas -> grzałka OFF,
   - grzałka pracuje 20 min bez przerwy, a komora nie rośnie -> awaria (sonda komory poza komorą?),
@@ -37,7 +38,7 @@
 #include <math.h>
 #include <stdarg.h>
 
-#define FW_VERSION "1.1.0"   // wersja programu – zmieniaj przy każdej zmianie programu
+#define FW_VERSION "1.2.0"   // wersja programu – zmieniaj przy każdej zmianie programu
 
 // ================== SPRZĘT ==================
 static const uint8_t PIN_PROBE[5] = {32, 33, 34, 35, 36};  // S1..S4, K
@@ -64,6 +65,12 @@ static const uint16_t K_FAULT_LIMIT_S = 300; // brak odczytu komory dłużej ni�
 static const uint16_t NO_RISE_LIMIT_S = 1200; // grzałka pracuje 20 min bez przerwy, a komora nie rośnie = awaria
 static const float NO_RISE_MIN_C = 2.0f;      // …o co najmniej tyle stopni
 static const int HIST_N = 720;               // historia: 720 punktów co minutę = 12 h
+static const uint32_t PID_WINDOW_MS = 10000;  // PID: okno sterowania SSR (grzałka wł. przez część okna)
+static const uint32_t PID_MIN_PULSE_MS = 200; // krótszych impulsów nie dajemy (SSR i tak przełącza w zerze)
+static const float PID_I_BAND = 10.0f;        // całkowanie tylko blisko zadanej (mniejsze przeregulowanie)
+static const float TUNE_H = 0.5f;             // strojenie: histereza przekaźnika ±0,5 °C
+static const uint8_t TUNE_PEAKS = 4;          // strojenie: tyle szczytów (pierwszy pomijamy)
+static const uint32_t TUNE_MAX_MS = 4UL * 3600UL * 1000UL;  // strojenie najdłużej 4 h
 
 #define NP 5   // liczba sond
 #define KI 4   // indeks sondy komory
@@ -91,6 +98,11 @@ struct Cfg {
   float target[4] = {70, 70, 70, 70};  // docelowa temp. mięsa; 0 = sonda tylko do podglądu
   uint8_t endMode = 0;     // 0 = koniec, gdy wszystkie sondy dojdą; 1 = gdy dowolna dojdzie
   uint16_t maxMin = 720;   // maksymalny czas procesu [min]
+  uint8_t mode = 0;        // regulacja: 0 = histereza, 1 = PID
+  float kp = 6.0f;         // PID: wzmocnienie [% mocy na °C]
+  float ki = 0.01f;        // PID: całka [% na °C·s]  (Ti = kp/ki = 600 s)
+  float kd = 120.0f;       // PID: różniczka [% na °C/s] (Td = kd/kp = 20 s)
+  uint8_t tuned = 0;       // 1 = nastawy z automatycznego strojenia
 } cfg;
 
 Preferences prefs;
@@ -115,7 +127,22 @@ int16_t hist[HIST_N][NP];
 uint8_t histH[HIST_N];
 int histCount = 0, histHead = 0;
 uint32_t lastHistMs = 0;
-uint16_t minuteSec = 0, minuteOnSec = 0;
+uint32_t minuteStartMs = 0, minuteOnMs = 0, heatOnAt = 0;   // udział pracy grzałki w bieżącej minucie
+
+// PID
+bool pidOn = false;           // grzałką steruje PID (okno czasowe w heaterTick)
+float pidI = 0, pidOut = 0, pidTf = NAN;
+uint32_t pidLastMs = 0, winStart = 0;
+
+// automatyczne strojenie (metoda przekaźnikowa)
+bool tuning = false;
+uint8_t tunePh = 0;           // 0 = dogrzewanie do zadanej, 1 = oscylacje
+bool tuneRelay = false;
+float tuneHi = -1e9f, tuneLo = 1e9f;
+uint32_t tuneHiAt = 0, tuneStartMs = 0, tuneLastSwMs = 0;
+float tuneMax[8], tuneMin[8];
+uint32_t tuneMaxAt[8];
+uint8_t tuneNMax = 0, tuneNMin = 0;
 
 // WiFi
 // akumulator (opcjonalny): NAN = nie wykryto
@@ -131,8 +158,13 @@ static void setHeater(bool on) {
   if (on == heater) return;
   heater = on;
   digitalWrite(PIN_HEATER, on ? HIGH : LOW);
-  if (!on) lastOnMs = millis();
-  else { heatOnSince = millis(); heatOnTemp = pr[KI].t; }
+  uint32_t now = millis();
+  if (!on) { lastOnMs = now; minuteOnMs += now - heatOnAt; }
+  else {
+    heatOnAt = now;
+    // przy PID impulsy w oknie nie zerują licznika „grzeje bez przerwy” – liczy się dopiero przerwa dłuższa niż okno
+    if (!(pidOn && now - lastOnMs < PID_WINDOW_MS + 1000)) { heatOnSince = now; heatOnTemp = pr[KI].t; }
+  }
 }
 
 static void event(const char *fmt, ...) {
@@ -163,6 +195,11 @@ static void loadCfg() {
   }
   cfg.endMode = prefs.getUChar("end", cfg.endMode);
   cfg.maxMin = prefs.getUShort("maxMin", cfg.maxMin);
+  cfg.mode = prefs.getUChar("mode", cfg.mode) ? 1 : 0;
+  cfg.kp = prefs.getFloat("kp", cfg.kp);
+  cfg.ki = prefs.getFloat("ki", cfg.ki);
+  cfg.kd = prefs.getFloat("kd", cfg.kd);
+  cfg.tuned = prefs.getUChar("tuned", cfg.tuned);
   batK = prefs.getFloat("batK", 1.0f);
   if (!(batK > 0.85f && batK < 1.15f)) batK = 1.0f;
   prefs.end();
@@ -193,6 +230,11 @@ static void saveCfg() {
   }
   prefs.putUChar("end", cfg.endMode);
   prefs.putUShort("maxMin", cfg.maxMin);
+  prefs.putUChar("mode", cfg.mode);
+  prefs.putFloat("kp", cfg.kp);
+  prefs.putFloat("ki", cfg.ki);
+  prefs.putFloat("kd", cfg.kd);
+  prefs.putUChar("tuned", cfg.tuned);
   prefs.putFloat("batK", batK);
   prefs.end();
 }
@@ -288,15 +330,19 @@ static void readBattery() {
 }
 
 // ================== HISTORIA ==================
-static void histClear() { histCount = 0; histHead = 0; minuteSec = minuteOnSec = 0; }
+static void histClear() { histCount = 0; histHead = 0; minuteStartMs = millis(); minuteOnMs = 0; heatOnAt = millis(); }
+static uint8_t minuteDuty() {   // % pracy grzałki od początku bieżącej minuty
+  uint32_t now = millis(), on = minuteOnMs + (heater ? now - heatOnAt : 0), all = now - minuteStartMs;
+  return all ? (uint8_t)clampf(on * 100.0f / all, 0, 100) : (heater ? 100 : 0);
+}
 
 static void histPush() {
   for (int i = 0; i < NP; i++)
     hist[histHead][i] = pr[i].err == 0 ? (int16_t)lroundf(pr[i].t * 10.0f) : INT16_MIN;
-  histH[histHead] = minuteSec ? (uint8_t)(minuteOnSec * 100UL / minuteSec) : (heater ? 100 : 0);
+  histH[histHead] = minuteDuty();
   histHead = (histHead + 1) % HIST_N;
   if (histCount < HIST_N) histCount++;
-  minuteSec = minuteOnSec = 0;
+  minuteStartMs = millis(); minuteOnMs = 0; heatOnAt = millis();
   lastHistMs = millis();
 }
 
@@ -304,6 +350,7 @@ static void histPush() {
 static void finish(State s, const char *fmt, ...) {
   runEndSec = runSeconds();
   st = s;
+  tuning = false; pidOn = false;
   setHeater(false);
   va_list a;
   va_start(a, fmt);
@@ -325,24 +372,117 @@ static bool startProcess(char *err, size_t errLen) {
   runStartMs = millis();
   runEndSec = 0;
   st = ST_RUN;
+  tuning = false;
+  pidI = 0; pidOut = 0; pidTf = NAN; pidLastMs = 0; winStart = millis();
   histClear();
   histPush();
-  event("Start wędzenia: komora %.0f °C", cfg.kSet);
+  event("Start wędzenia: komora %.0f °C (%s)", cfg.kSet, cfg.mode ? "PID" : "histereza");
   return true;
 }
 
+// automatyczne strojenie PID: grzałka wł./wył. wokół zadanej (±TUNE_H), z amplitudy i okresu
+// wahań liczymy wzmocnienie krytyczne Ku i okres Tu, a z nich nastawy (reguła Tyreusa–Luybena:
+// spokojna regulacja bez dużego przeregulowania, dobra dla wolnych obiektów cieplnych)
+static bool startTune(char *err, size_t errLen) {
+  if (st == ST_RUN) { snprintf(err, errLen, "Najpierw zakończ wędzenie"); return false; }
+  if (pr[KI].err != 0) { snprintf(err, errLen, "Podłącz sondę komory (K) – bez niej strojenie nie ruszy"); return false; }
+  for (int i = 0; i < 4; i++) { req[i] = false; hit[i] = false; }
+  kBadSec = 0; msg[0] = 0;
+  runStartMs = millis(); runEndSec = 0;
+  st = ST_RUN;
+  tuning = true; tunePh = 0; tuneRelay = false;
+  tuneHi = -1e9f; tuneLo = 1e9f; tuneNMax = tuneNMin = 0;
+  tuneStartMs = tuneLastSwMs = millis();
+  histClear(); histPush();
+  event("Strojenie PID: komora %.0f °C – nie otwieraj drzwi do końca", cfg.kSet);
+  return true;
+}
+
+static void tuneFinish() {
+  // ostatnie dwa pełne okresy (pierwszy szczyt po dogrzaniu pomijamy)
+  float aMax = (tuneMax[tuneNMax - 1] + tuneMax[tuneNMax - 2]) / 2.0f;
+  float aMin = (tuneMin[tuneNMin - 1] + tuneMin[tuneNMin - 2]) / 2.0f;
+  float a = (aMax - aMin) / 2.0f;
+  float tu = ((tuneMaxAt[tuneNMax - 1] - tuneMaxAt[tuneNMax - 3]) / 2.0f) / 1000.0f;
+  if (!(a > TUNE_H * 1.05f) || tu < 20.0f || tu > 7200.0f) {
+    finish(ST_FAULT, "Strojenie nieudane: wahania %.1f °C, okres %.0f s – spróbuj ponownie przy zamkniętej komorze", a, tu);
+    return;
+  }
+  float ku = 4.0f * 50.0f / (PI * sqrtf(a * a - TUNE_H * TUNE_H));   // przekaźnik 0–100% = ±50%
+  float kp = ku / 2.2f, ti = 2.2f * tu, td = tu / 6.3f;
+  cfg.kp = clampf(kp, 0.2f, 100.0f);
+  cfg.ki = clampf(cfg.kp / ti, 0.0f, 5.0f);
+  cfg.kd = clampf(cfg.kp * td, 0.0f, 5000.0f);
+  cfg.mode = 1; cfg.tuned = 1;
+  saveCfg();
+  tuning = false;
+  finish(ST_DONE, "Strojenie zakończone: Kp %.1f, Ti %.0f s, Td %.0f s – regulacja PID włączona", cfg.kp, ti, td);
+}
+
+static void tuneStep(float t) {
+  uint32_t now = millis();
+  if (now - tuneStartMs > TUNE_MAX_MS || now - tuneLastSwMs > 90UL * 60UL * 1000UL) {
+    tuning = false;
+    finish(ST_FAULT, "Strojenie przerwane: komora za długo nie osiąga zadanej – sprawdź grzałkę i drzwi");
+    return;
+  }
+  if (t > tuneHi) { tuneHi = t; tuneHiAt = now; }
+  if (t < tuneLo) tuneLo = t;
+  if (!tuneRelay && t < cfg.kSet - TUNE_H) {          // włącz: kończy się faza chłodzenia → zapisz szczyt
+    if (tunePh == 1 && tuneNMax < 8) { tuneMax[tuneNMax] = tuneHi; tuneMaxAt[tuneNMax] = tuneHiAt; tuneNMax++; }
+    tuneRelay = true; tuneLo = t; tuneLastSwMs = now;
+  } else if (tuneRelay && t > cfg.kSet + TUNE_H) {    // wyłącz: kończy się faza grzania → zapisz dołek
+    if (tunePh == 1 && tuneNMin < 8) { tuneMin[tuneNMin] = tuneLo; tuneNMin++; }
+    tunePh = 1;
+    tuneRelay = false; tuneHi = t; tuneHiAt = now; tuneLastSwMs = now;
+  }
+  setHeater(tuneRelay);
+  if (tuneNMax >= TUNE_PEAKS && tuneNMin >= TUNE_PEAKS - 1) tuneFinish();
+}
+
+static void pidStep(float t) {
+  uint32_t now = millis();
+  float dt = pidLastMs ? (now - pidLastMs) / 1000.0f : 1.0f;
+  if (dt <= 0 || dt > 5) dt = 1.0f;
+  if (!pidOn) {   // przełączenie na PID w trakcie: start od bieżącej mocy (bez szarpnięcia)
+    pidI = minuteDuty(); pidTf = t; winStart = now;
+  }
+  pidLastMs = now;
+  float tfPrev = isnan(pidTf) ? t : pidTf;
+  pidTf = tfPrev + (t - tfPrev) * 0.2f;               // filtr do różniczki (ok. 5 s)
+  float e = cfg.kSet - t;
+  float P = cfg.kp * e, D = -cfg.kd * (pidTf - tfPrev) / dt;
+  float u = P + pidI + D;
+  bool satHi = u >= 100 && e > 0, satLo = u <= 0 && e < 0;   // nie całkuj w stronę nasycenia
+  if (fabsf(e) < PID_I_BAND && !satHi && !satLo) pidI += cfg.ki * e * dt;
+  pidI = clampf(pidI, 0, 100);
+  pidOut = clampf(P + pidI + D, 0, 100);
+  pidOn = true;
+}
+
+// okno czasowe PID: grzałka wł. przez pidOut % z każdych 10 s (wołane w każdym obiegu pętli)
+static void heaterTick() {
+  if (!pidOn || st != ST_RUN || pr[KI].err != 0) return;
+  uint32_t now = millis();
+  if (now - winStart >= PID_WINDOW_MS) winStart += PID_WINDOW_MS * ((now - winStart) / PID_WINDOW_MS);
+  uint32_t onMs = (uint32_t)(pidOut * PID_WINDOW_MS / 100.0f);
+  if (onMs < PID_MIN_PULSE_MS) onMs = 0;
+  if (onMs > PID_WINDOW_MS - PID_MIN_PULSE_MS) onMs = PID_WINDOW_MS;
+  setHeater(now - winStart < onMs);
+}
+
 static void control1s() {
-  minuteSec++;
-  if (heater) minuteOnSec++;
+  bool wasPid = pidOn;
+  pidOn = false;   // włączy go z powrotem tylko gałąź PID na końcu
   if (millis() - lastHistMs >= 60000UL) histPush();
 
-  if (st != ST_RUN) { setHeater(false); return; }
+  if (st != ST_RUN) { tuning = false; setHeater(false); return; }
 
   Probe &k = pr[KI];
 
-  // sondy mięsa
+  // sondy mięsa (w trakcie strojenia nie kończą procesu)
   int nReq = 0, nHit = 0;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 4 && !tuning; i++) {
     if (cfg.target[i] <= 0) { req[i] = false; hit[i] = false; continue; }
     if (pr[i].err == 0) req[i] = true;   // sonda podłączona w trakcie też się liczy
     if (req[i] && !hit[i] && pr[i].err == 0 && pr[i].t >= cfg.target[i]) {
@@ -352,12 +492,12 @@ static void control1s() {
     if (req[i]) { nReq++; if (hit[i]) nHit++; }
   }
 
-  bool done = cfg.endMode == 0 ? (nReq > 0 && nHit == nReq) : (nHit > 0);
+  bool done = !tuning && (cfg.endMode == 0 ? (nReq > 0 && nHit == nReq) : (nHit > 0));
   if (done) {
     finish(ST_DONE, "Mięso osiągnęło zadaną temperaturę – grzałka wyłączona");
     return;
   }
-  if (runSeconds() >= (uint32_t)cfg.maxMin * 60UL) {
+  if (!tuning && runSeconds() >= (uint32_t)cfg.maxMin * 60UL) {
     finish(ST_DONE, "Minął maksymalny czas wędzenia (%u min) – grzałka wyłączona", cfg.maxMin);
     return;
   }
@@ -374,7 +514,7 @@ static void control1s() {
     kBadSec = 0;
   }
 
-  // regulacja komory z histerezą
+  // regulacja komory
   if (k.err != 0) { setHeater(false); return; }
 
   // grzałka grzeje długo, a komora stoi daleko poniżej zadanej: sonda komory wypadła na zewnątrz
@@ -386,6 +526,9 @@ static void control1s() {
     }
     heatOnSince = millis(); heatOnTemp = k.t;   // sprawdzamy kolejne 20 min
   }
+
+  if (tuning) { tuneStep(k.t); return; }
+  if (cfg.mode == 1) { pidOn = wasPid; pidStep(k.t); heaterTick(); return; }
 
   float lo = cfg.kSet - cfg.hyst / 2.0f, hi = cfg.kSet + cfg.hyst / 2.0f;
   if (heater && k.t >= hi) setHeater(false);
@@ -435,6 +578,10 @@ static void buildState() {
   Probe &k = pr[KI];
   J("{\"v\":1,\"fw\":\"%s\",\"st\":\"%s\",\"msg\":", FW_VERSION, STATE_NAME[st]); Jstr(msg);
   J(",\"heat\":%d,\"run\":%lu,\"up\":%lu", heater ? 1 : 0, (unsigned long)runSeconds(), (unsigned long)(millis() / 1000UL));
+  J(",\"mode\":%u,\"out\":%.0f", cfg.mode, st == ST_RUN ? (pidOn ? pidOut : (heater ? 100.0f : 0.0f)) : 0.0f);
+  J(",\"pid\":{\"kp\":%.2f,\"ki\":%.4f,\"kd\":%.1f,\"tuned\":%u}", cfg.kp, cfg.ki, cfg.kd, cfg.tuned);
+  if (tuning) J(",\"tune\":{\"ph\":%u,\"n\":%u,\"need\":%u,\"min\":%lu}", tunePh, tuneNMax, TUNE_PEAKS, (unsigned long)((millis() - tuneStartMs) / 60000UL));
+  else J(",\"tune\":null");
   J(",\"end\":%u,\"maxMin\":%u,\"ev\":%lu,\"evt\":", cfg.endMode, cfg.maxMin, (unsigned long)evNo); Jstr(evTxt);
   if (isnan(batV)) J(",\"bat\":null");
   else { J(",\"bat\":{\"v\":"); Jf(batV, "%.2f"); J(",\"pct\":%u}", batPct); }
@@ -496,13 +643,18 @@ static void handleCmd() {
   if (a == "start") {
     if (startProcess(err, sizeof(err))) sendResult(true, "Wędzenie rozpoczęte");
     else sendResult(false, err);
+  } else if (a == "tune") {
+    if (startTune(err, sizeof(err))) sendResult(true, "Strojenie rozpoczęte");
+    else sendResult(false, err);
   } else if (a == "stop") {
     if (st == ST_RUN) {
       runEndSec = runSeconds();
       st = ST_IDLE;
+      pidOn = false;
       setHeater(false);
-      snprintf(msg, sizeof(msg), "Zatrzymane ręcznie");
-      event("Wędzenie zatrzymane ręcznie");
+      snprintf(msg, sizeof(msg), tuning ? "Strojenie przerwane ręcznie" : "Zatrzymane ręcznie");
+      event(tuning ? "Strojenie PID przerwane ręcznie" : "Wędzenie zatrzymane ręcznie");
+      tuning = false;
       histPush();
     }
     sendResult(true, "Zatrzymane – grzałka wyłączona");
@@ -521,6 +673,11 @@ static void handleSet() {
   if (server.hasArg("kmax"))   { cfg.kMax = clampf(server.arg("kmax").toFloat(), 50, 250); any = true; }
   if (server.hasArg("end"))    { cfg.endMode = server.arg("end").toInt() ? 1 : 0; any = true; }
   if (server.hasArg("maxmin")) { cfg.maxMin = (uint16_t)clampf(server.arg("maxmin").toInt(), 10, 2880); any = true; }
+  if (server.hasArg("mode"))   { cfg.mode = server.arg("mode").toInt() ? 1 : 0; any = true; }
+  if (server.hasArg("kp"))     { cfg.kp = clampf(server.arg("kp").toFloat(), 0.2f, 100); cfg.tuned = 0; any = true; }
+  if (server.hasArg("ki"))     { cfg.ki = clampf(server.arg("ki").toFloat(), 0, 5); cfg.tuned = 0; any = true; }
+  if (server.hasArg("kd"))     { cfg.kd = clampf(server.arg("kd").toFloat(), 0, 5000); cfg.tuned = 0; any = true; }
+  if (server.hasArg("pidreset")) { Cfg d; cfg.kp = d.kp; cfg.ki = d.ki; cfg.kd = d.kd; cfg.tuned = 0; any = true; }
   for (int i = 0; i < 4; i++) {
     char k[3] = {'t', char('1' + i), 0};
     if (server.hasArg(k)) {
@@ -767,7 +924,7 @@ const N=['S1','S2','S3','S4'];
 function f(t){return t==null?'—':t.toFixed(1)+' °C'}
 async function u(){try{const d=await(await fetch('/api/state')).json();
 const st={idle:'Czeka',run:'Wędzenie trwa',done:'Zakończone',fault:'Awaria'}[d.st];
-document.getElementById('s').textContent=st+(d.msg?' – '+d.msg:'')+' · grzałka '+(d.heat?'WŁ':'WYŁ')+(d.bat?' · akumulator '+d.bat.pct+'% ('+d.bat.v.toFixed(2)+' V)':'');
+document.getElementById('s').textContent=st+(d.msg?' – '+d.msg:'')+' · grzałka '+(d.st=='run'&&d.mode?d.out+'%':(d.heat?'WŁ':'WYŁ'))+(d.tune?' · strojenie PID '+d.tune.n+'/'+d.tune.need:'')+(d.bat?' · akumulator '+d.bat.pct+'% ('+d.bat.v.toFixed(2)+' V)':'');
 let h='<div class="c"><div class="m">Komora (zadana '+d.k.set+' °C)</div><div class="t">'+f(d.k.t)+'</div></div>';
 d.p.forEach((p,i)=>{h+='<div class="c"><div class="m">'+N[i]+' (cel '+(p.tg>0?p.tg+' °C':'—')+')</div><div class="t">'+f(p.t)+'</div></div>'});
 document.getElementById('g').innerHTML=h;}catch(e){document.getElementById('s').textContent='Brak połączenia'}}
@@ -946,6 +1103,7 @@ void loop() {
 
   if (now - tRead >= 500) { tRead = now; readProbes(); }
   if (now - tCtl >= 1000) { tCtl = now; control1s(); readBattery(); wifiLoop(); otaLoop(); }
+  heaterTick();
 
   // dioda: grzałka ON = świeci, brak WiFi = miga
   if (heater) digitalWrite(PIN_LED, HIGH);

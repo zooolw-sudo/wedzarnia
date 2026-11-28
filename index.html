@@ -171,9 +171,13 @@ button:focus{outline:none}
 .box h2{margin:0 0 .8rem;font:800 1.6rem/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.05em}
 .box h3{margin:1.2rem 0 .5rem;font:500 .78rem var(--f-mono);text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
 .box p{margin:.3rem 0 .6rem}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;grid-gap:.8rem;gap:.8rem;padding:.55rem 0;border-top:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:.35rem 0;border-top:1px solid var(--line)}
+.row > *{margin:.2rem 0}
+.row > :first-child{flex:1 1 10.5rem;min-width:0;margin-right:.8rem}
+.row > :last-child:not(:first-child){margin-left:auto}
 .row:first-of-type{border-top:0}
 .row small{display:block;color:var(--muted);font-size:.82rem}
+.row.one > :first-child{flex-basis:100%;margin-right:0}
 .inp{font:500 1rem var(--f-mono);padding:.55rem .7rem;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:11rem}
 .inp.w{width:100%}
 .seg{display:inline-grid;grid-auto-flow:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -311,7 +315,11 @@ button:focus{outline:none}
     <h3>Proces</h3>
     <div class="row"><div>Zakończ wędzenie, gdy<small>Grzałka wyłączy się, a tablet da alarm</small></div>
       <div class="seg" id="segEnd"><button data-v="0">wszystkie sondy dojdą</button><button data-v="1">dowolna dojdzie</button></div></div>
-    <div class="row"><div>Histereza komory<small>Grzałka włącza się poniżej, a wyłącza powyżej zadanej o połowę tej wartości</small></div>
+    <div class="row"><div>Regulacja komory<small>PID trzyma temperaturę dokładniej (ok. ±0,5 °C), histereza to proste wł./wył.</small></div>
+      <div class="seg" id="segMode"><button data-v="0">histereza</button><button data-v="1">PID</button></div></div>
+    <div class="row one" id="rowPid"><div>Nastawy PID<small id="pidInfo">—</small>
+      <div class="calbtns"><button class="btn pri" id="btnTune">Strój automatycznie</button><button class="btn" id="btnPidReset">Domyślne</button></div></div></div>
+    <div class="row" id="rowHyst"><div>Histereza komory<small>Grzałka włącza się poniżej, a wyłącza powyżej zadanej o połowę tej wartości</small></div>
       <div class="seg" id="segHyst"><button data-v="1">1 °C</button><button data-v="2">2 °C</button><button data-v="4">4 °C</button><button data-v="6">6 °C</button></div></div>
     <div class="row"><div>Maksymalny czas wędzenia<small>Potem grzałka wyłączy się sama</small></div>
       <div class="seg" id="segMax"><button data-v="240">4 h</button><button data-v="480">8 h</button><button data-v="720">12 h</button><button data-v="1440">24 h</button></div></div>
@@ -598,7 +606,7 @@ function confirmBox(title, text, yes, cls){
 $('#btnMain').addEventListener('click', function(){
   var d = S.d; if (!d) return;
   if (d.st === 'run'){
-    confirmBox('Zatrzymać wędzenie?', 'Grzałka zostanie wyłączona, a proces zakończony.', 'Zatrzymaj', 'bad').then(function(ok){
+    confirmBox(d.tune ? 'Przerwać strojenie?' : 'Zatrzymać wędzenie?', d.tune ? 'Grzałka zostanie wyłączona, a nastawy PID się nie zmienią.' : 'Grzałka zostanie wyłączona, a proces zakończony.', d.tune ? 'Przerwij' : 'Zatrzymaj', 'bad').then(function(ok){
       if (ok) api('/api/cmd?do=stop').then(function(r){ toast(r.msg); poll(true); loadHistory(); }, function(){ toast('Brak połączenia ze sterownikiem'); });
     });
   } else if (d.st === 'idle'){
@@ -607,7 +615,7 @@ $('#btnMain').addEventListener('click', function(){
       (!cnt ? 'Żadna sonda nie ma celu – wędzenie potrwa do zatrzymania albo maks. czasu.' :
         (cnt === 1 ? 'Koniec, gdy sonda dojdzie do celu.' :
           (d.end ? 'Koniec, gdy dowolna z ' + cnt + ' sond dojdzie do celu.' : 'Koniec, gdy wszystkie ' + cnt + ' sondy dojdą do celu.'))) +
-      ' Grzałka włączy się, gdy komora będzie poniżej zadanej.';
+      (d.mode === 1 ? ' Regulacja PID' + (d.pid && d.pid.tuned ? '' : ' (nastawy domyślne – warto wcześniej uruchomić strojenie)') + '.' : ' Grzałka włączy się, gdy komora będzie poniżej zadanej.');
     confirmBox('Rozpocząć wędzenie?', txt, 'Start', 'ok').then(function(ok){
       if (!ok) return;
       api('/api/cmd?do=start').then(function(r){ toast(r.msg); poll(true); setTimeout(loadHistory, 800); },
@@ -633,7 +641,8 @@ function stopAlarm(){ S.alarmOn = false; clearInterval(S.alarmTimer); }
 function showAlarm(d, withSound){
   var m = $('#mAlarm'), fault = d.st === 'fault';
   m.className = 'modal alarm ' + (fault ? 'fault' : 'done');
-  $('#alTitle').textContent = fault ? 'Awaria – grzałka wyłączona' : 'Wędzenie zakończone';
+  var tn = /^Strojenie/.test(d.msg || '');
+  $('#alTitle').textContent = tn ? (fault ? 'Strojenie nieudane' : 'Strojenie zakończone') : (fault ? 'Awaria – grzałka wyłączona' : 'Wędzenie zakończone');
   $('#alMsg').textContent = d.msg || '';
   var h = '<div><b class="num">' + fmtT(d.k.t) + '°</b><span>Komora</span></div>';
   d.p.forEach(function(p, i){ if (p.err === 0) h += '<div><b class="num">' + fmtT(p.t) + '°</b><span>' + esc(S.names[i]) + (p.hit ? ' ✓' : '') + '</span></div>'; });
@@ -711,14 +720,14 @@ function render(){
   conn.setAttribute('data-s', S.active && !stale ? 'ok' : (S.lastOk ? 'bad' : 'wait'));
   conn.querySelector('.t').textContent = S.active && !stale ? (d && d.wifi && d.wifi.ap && !d.wifi.sta ? 'Sieć ESP32' : 'Połączono') : (S.lastOk ? 'Brak połączenia' : 'Szukam sterownika…');
   $('#app').classList.toggle('stale', !!stale);
-  if (!$('#mSettings').hidden) renderFw();
+  if (!$('#mSettings').hidden){ renderFw(); renderPid(); }
   if (!d) return;
 
   renderBat(d.bat);
 
   var sc = $('#stateChip');
   sc.setAttribute('data-st', d.st);
-  sc.querySelector('.t').textContent = ST_TXT[d.st] || d.st;
+  sc.querySelector('.t').textContent = d.tune ? 'Strojenie' : (ST_TXT[d.st] || d.st);
 
   // komora
   var k = d.k;
@@ -728,11 +737,12 @@ function render(){
   var ks = shownVal('k'), kb = $('#kSet');
   kb.textContent = ks == null ? '--' : Math.round(ks) + ' °C';
   kb.classList.toggle('pending', !!(S.pend.k && S.pend.k.until > Date.now()));
-  var heat = $('#heat'); heat.classList.toggle('on', !!d.heat);
-  $('#heatTxt').textContent = d.heat ? 'Grzałka wł.' : 'Grzałka wył.';
+  var pidRun = d.st === 'run' && d.mode === 1 && !d.tune;
+  var heat = $('#heat'); heat.classList.toggle('on', pidRun ? d.out > 0 : !!d.heat);
+  $('#heatTxt').textContent = pidRun ? 'Grzałka ' + Math.round(d.out) + '%' : (d.heat ? 'Grzałka wł.' : 'Grzałka wył.');
   var duty = '';
   if (S.hist && S.hist.d && S.hist.d.length && d.st === 'run'){
-    var last = S.hist.d.slice(-15), s = 0; last.forEach(function(r){ s += r[5]; }); duty = 'praca ' + Math.round(s / last.length) + '%';
+    var last = S.hist.d.slice(-15), s = 0; last.forEach(function(r){ s += r[5]; }); duty = (pidRun ? 'śr. 15 min ' : 'praca ') + Math.round(s / last.length) + '%';
   }
   $('#heatDuty').textContent = duty;
 
@@ -741,6 +751,8 @@ function render(){
   var rm = d.msg;
   if (d.st === 'run'){
     if (k.err) rm = 'Brak odczytu komory – grzałka wyłączona (' + d.k.bad + ' s)';
+    else if (d.tune) rm = 'Strojenie PID: ' + (d.tune.ph ? 'wahania ' + Math.min(d.tune.n + 1, d.tune.need) + ' z ' + d.tune.need : 'nagrzewam do ' + Math.round(k.set) + ' °C') + ' · ' + d.tune.min + ' min · nie otwieraj drzwi';
+    else if (d.mode === 1) rm = 'Utrzymuję ' + Math.round(k.set) + ' °C (PID) · koniec: ' + (d.end ? 'dowolna sonda' : 'wszystkie sondy');
     else rm = 'Utrzymuję ' + Math.round(k.set) + ' °C ±' + (k.hyst / 2).toString().replace('.', ',') + ' · koniec: ' + (d.end ? 'dowolna sonda' : 'wszystkie sondy');
   } else if (d.st === 'idle' && !rm){
     rm = k.err ? 'Podłącz sondę komory, żeby móc zacząć' : 'Gotowe do startu';
@@ -1040,7 +1052,7 @@ function openSettings(){
   var d = S.d;
   $('#setHost').value = S.host || '';
   $('#connInfo').textContent = S.active ? ('połączono: ' + S.active + (d && d.wifi ? ' · ' + (d.wifi.sta ? 'WiFi „' + d.wifi.ssid + '” ' + d.wifi.rssi + ' dBm' : 'sieć Wedzarnia-ESP32') : '')) : 'brak połączenia';
-  if (d){ segSet('segEnd', d.end); segSet('segHyst', d.k.hyst); segSet('segMax', d.maxMin); segSet('segKmax', d.k.max); }
+  if (d){ segSet('segEnd', d.end); segSet('segHyst', d.k.hyst); segSet('segMax', d.maxMin); segSet('segKmax', d.k.max); renderPid(); }
   segSet('segTheme', S.theme); segSet('segSound', S.sound);
   renderFw();
   var hasA = !!A;
@@ -1072,9 +1084,32 @@ $('#names').addEventListener('input', function(e){
   S.names[+i] = e.target.value || ('Sonda ' + (+i + 1)); save('names', S.names); render();
 });
 function sendSet(q){ api('/api/set?' + q).then(function(d){ if (d && d.k){ S.d = d; render(); openSettingsSync(); } }, function(){ toast('Brak połączenia ze sterownikiem'); }); }
-function openSettingsSync(){ var d = S.d; if (!d) return; segSet('segEnd', d.end); segSet('segHyst', d.k.hyst); segSet('segMax', d.maxMin); segSet('segKmax', d.k.max); }
+function openSettingsSync(){ var d = S.d; if (!d) return; segSet('segEnd', d.end); segSet('segHyst', d.k.hyst); segSet('segMax', d.maxMin); segSet('segKmax', d.k.max); renderPid(); }
 segBind('segEnd', function(v){ sendSet('end=' + v); });
 segBind('segHyst', function(v){ sendSet('h=' + v); });
+segBind('segMode', function(v){ sendSet('mode=' + v); });
+function fmtN(x, d){ return String(+x.toFixed(d)).replace('.', ','); }
+function renderPid(){
+  var d = S.d; if (!d || !d.pid) { $('#rowPid').hidden = true; return; }
+  var pid = d.mode === 1;
+  segSet('segMode', d.mode);
+  $('#rowPid').hidden = !pid; $('#rowHyst').hidden = pid;
+  var p = d.pid, ti = p.ki > 0 ? p.kp / p.ki : 0, td = p.kp > 0 ? p.kd / p.kp : 0;
+  $('#pidInfo').textContent = 'Kp ' + fmtN(p.kp, 1) + ' · Ti ' + (ti ? Math.round(ti) + ' s' : '—') + ' · Td ' + Math.round(td) + ' s · ' + (p.tuned ? 'ze strojenia' : 'domyślne – uruchom strojenie');
+  $('#btnTune').disabled = d.st === 'run' || !!d.k.err;
+  $('#btnTune').classList.toggle('pri', !p.tuned);
+  $('#btnPidReset').disabled = d.st === 'run' || !p.tuned;
+}
+$('#btnTune').onclick = function(){
+  var d = S.d; if (!d) return;
+  confirmBox('Uruchomić strojenie PID?', 'Komora nagrzeje się do ' + Math.round(d.k.set) + ' °C, a potem grzałka kilka razy włączy się i wyłączy, żeby sterownik poznał wędzarnię. Ustaw wcześniej zwykłą temperaturę wędzenia, zamknij drzwi i nie otwieraj ich do końca. Trwa zwykle 30–90 minut; na końcu będzie alarm, a regulacja PID włączy się sama.', 'Strój', 'pri').then(function(ok){
+    if (!ok) return;
+    api('/api/cmd?do=tune').then(function(r){ toast(r.msg); closeSettings(); poll(true); setTimeout(loadHistory, 800); }, function(){ toast('Brak połączenia ze sterownikiem'); });
+  });
+};
+$('#btnPidReset').onclick = function(){
+  confirmBox('Przywrócić domyślne nastawy PID?', 'Nastawy ze strojenia zostaną skasowane. Możesz je potem odtworzyć ponownym strojeniem.', 'Przywróć', 'bad').then(function(ok){ if (ok) sendSet('pidreset=1'); });
+};
 segBind('segMax', function(v){ sendSet('maxmin=' + v); });
 segBind('segKmax', function(v){ sendSet('kmax=' + v); });
 segBind('segTheme', function(v){

@@ -120,7 +120,24 @@ Kalibracja jest zablokowana w trakcie wędzenia i zapisuje się w ESP32 (zostaje
 
 ## Jak działa regulacja
 
-- **START:** grzałka włącza się, gdy komora spadnie poniżej zadanej − ½ histerezy, i wyłącza powyżej zadanej + ½ histerezy. Między włączeniami jest co najmniej 10 s przerwy.
+Tryb wybierasz w **Ustawienia → Proces → Regulacja komory**:
+
+- **Histereza** (domyślnie): grzałka włącza się, gdy komora spadnie poniżej zadanej − ½ histerezy, i wyłącza powyżej zadanej + ½ histerezy. Między włączeniami jest co najmniej 10 s przerwy. Prosto, ale temperatura faluje o kilka stopni.
+- **PID**: sterownik liczy moc grzałki 0–100 % i podaje ją przez SSR w oknie 10 s (np. 40 % = 4 s grzania, 6 s przerwy; najkrótszy impuls 200 ms). Komora trzyma się zadanej z dokładnością ok. ±0,5 °C. W aplikacji widać wtedy „Grzałka 62 %” i średnią moc z 15 minut.
+
+### Automatyczne strojenie PID
+
+Każda wędzarnia ma inną grzałkę, izolację i pojemność, więc nastawy PID najlepiej dobrać na Twojej wędzarni:
+
+1. Ustaw zadaną komory na typową temperaturę wędzenia (np. 75 °C), zamknij drzwi, bez mięsa albo z wsadem, jaki zwykle wędzisz.
+2. **Ustawienia → Proces → Regulacja PID → Strój automatycznie.**
+3. Sterownik nagrzewa komorę, a potem 4 razy przełącza grzałkę wokół zadanej (±0,5 °C) i mierzy, jak szybko i jak mocno komora reaguje (metoda przekaźnikowa Åströma–Hägglunda, nastawy wg Tyreusa–Luybena). Trwa to zwykle 20–60 minut. **Nie otwieraj w tym czasie drzwi.**
+4. Na koniec tablet pokaże „Strojenie zakończone” z nowymi nastawami, a tryb przełączy się na PID.
+
+Strojenie przerywa przycisk STOP, awaria albo limit czasu (4 h, albo 90 min bez przełączenia grzałki — np. za słaba grzałka). Nastawy zapisują się w ESP32. Przycisk **Domyślne** przywraca nastawy fabryczne. W trakcie strojenia działają zabezpieczenia komory (przegrzanie, brak odczytu, grzałka bez efektu).
+
+### Wspólne dla obu trybów
+
 - **Cel sondy:** sonda z celem „—” służy tylko do podglądu. Sonda podłączona w trakcie wędzenia też się liczy.
 - **Koniec:** gdy wszystkie sondy z celem dojdą (albo dowolna, do wyboru w ustawieniach). Grzałka OFF, alarm na tablecie.
 - **Zabezpieczenia:** przegrzanie komory (domyślnie 140 °C), brak odczytu komory przez 5 min, grzałka pracuje 20 min bez przerwy, a komora stoi daleko poniżej zadanej (sonda komory wypadła?), maksymalny czas (domyślnie 12 h). Zawieszony program restartuje watchdog. Bez odczytu komory grzałka jest zawsze wyłączona. Po restarcie ESP32 wędzenie nie wznawia się samo.
@@ -131,8 +148,10 @@ Kalibracja jest zablokowana w trakcie wędzenia i zapisuje się w ESP32 (zostaje
 |---|---|
 | `GET /api/state` | stan: temperatury, nastawy, grzałka, akumulator (`bat`: napięcie i %, `null` = brak), WiFi |
 | `GET /api/history` | wykres: punkt co minutę (temperatury ×10, % pracy grzałki) |
-| `POST /api/cmd?do=start\|stop\|ack` | start, stop, potwierdzenie końca/awarii |
+| `POST /api/cmd?do=start\|stop\|ack\|tune` | start, stop, potwierdzenie końca/awarii, automatyczne strojenie PID |
 | `POST /api/set?k=75&h=2&t1=68&…&end=0&maxmin=720&kmax=140` | nastawy |
+| `POST /api/set?mode=1` | regulacja: `0` histereza, `1` PID; w `/api/state`: `mode`, `out` (moc %), `pid` (`kp`, `ki`, `kd`, `tuned`), `tune` (postęp strojenia albo `null`) |
+| `POST /api/set?kp=6&ki=0.01&kd=120` | ręczne nastawy PID (`kp` w %/°C, `ki` w %/(°C·s), `kd` w %·s/°C); `pidreset=1` = domyślne |
 | `POST /api/cal?t=100` | punkt kalibracji (wszystkie sondy) |
 | `POST /api/cal?t=0&p=1` | punkt kalibracji tylko jednej sondy (p: 0–3 = S1–S4, 4 = komora) |
 | `POST /api/cal?reset=1[&p=1]` | kalibracja fabryczna (wszystkich albo jednej sondy) |
