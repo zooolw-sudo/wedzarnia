@@ -194,6 +194,22 @@ button:focus{outline:none}
 .calbtns{display:flex;flex-wrap:wrap;align-items:center;margin-top:.6rem}
 .calbtns > *{margin:.3rem .5rem .3rem 0}
 .note{font-size:.85rem;color:var(--muted)}
+.cal .btn{padding:.35rem .7rem;font-size:.85rem}
+.cal .st{display:block;color:var(--muted);font-size:.75rem}
+.cal .st.c{color:var(--ok)}
+.cl-live{display:grid;justify-items:center;grid-gap:.35rem;gap:.35rem;padding:.6rem 0 .9rem;border-bottom:1px solid var(--line)}
+.cl-t{font:800 4.2rem/1 var(--f-display);font-variant-numeric:tabular-nums}
+.cl-t small{font-size:.45em;color:var(--muted);margin-left:.15em}
+.cl-raw{font:500 .82rem var(--f-mono);color:var(--muted)}
+.chip.stab{text-transform:none;letter-spacing:.02em;white-space:normal;text-align:center;max-width:100%}
+.chip.stab[data-s="ok"]{color:var(--ok);border-color:var(--ok)}
+.chip.stab[data-s="wait"]{color:var(--warn);border-color:var(--warn)}
+.cl-pts{display:grid;grid-template-columns:1fr 1fr;grid-gap:.6rem;gap:.6rem;margin-top:.4rem}
+.cl-pts .btn{padding:.9rem .6rem;line-height:1.25}
+.cl-pts .btn small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
+.cl-ref{display:grid;grid-template-columns:auto 1fr;grid-gap:.6rem;gap:.6rem;margin-top:.6rem;align-items:center}
+.cl-nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:1rem}
+.cl-nav .btn{margin-top:.4rem}
 .picker{display:grid;grid-template-columns:repeat(5,1fr);grid-gap:.5rem;gap:.5rem}
 .picker button{height:3.4rem;border-radius:12px;border:1px solid var(--line);background:transparent;font:800 1.6rem/1 var(--f-display)}
 .picker button.on{border-color:var(--accent);color:var(--accent)}
@@ -305,14 +321,15 @@ button:focus{outline:none}
     <div class="names" id="names"></div>
 
     <h3>Kalibracja sond</h3>
-    <p class="note">Włóż wszystkie sondy razem do wody z lodem (0 °C), odczekaj 2 minuty i naciśnij „Punkt 0 °C”. Potem do wrzątku i „Punkt 100 °C”. Dwa punkty wystarczą. Możesz też wpisać temperaturę z termometru wzorcowego.</p>
-    <table class="cal"><thead><tr><th>Sonda</th><th>Napięcie</th><th>Rezystancja</th><th>Beta</th><th>Odczyt</th></tr></thead><tbody id="calBody"></tbody></table>
+    <p class="note">Każdą sondę skalibrujesz osobno przyciskiem „Kalibruj”: dwa punkty (woda z lodem 0 °C i wrzątek 100 °C) albo temperatura z termometru wzorcowego.</p>
+    <table class="cal"><thead><tr><th>Sonda</th><th>Odczyt</th><th></th></tr></thead><tbody id="calBody"></tbody></table>
+    <p class="note" style="margin-top:.9rem">Wszystkie naraz: włóż podłączone sondy razem do tej samej wody, odczekaj 2 minuty i zapisz punkt.</p>
     <div class="calbtns">
       <button class="btn" data-cal="0">Punkt 0 °C</button>
       <button class="btn" data-cal="100">Punkt 100 °C</button>
       <input class="inp" id="calT" type="number" step="0.1" placeholder="np. 63.5" style="width:7rem">
       <button class="btn" id="btnCalT">Zapisz punkt</button>
-      <button class="btn" id="btnCalReset">Przywróć fabryczną</button>
+      <button class="btn" id="btnCalReset">Przywróć fabryczną wszystkim</button>
     </div>
     <p class="note" id="calMsg"></p>
 
@@ -329,6 +346,34 @@ button:focus{outline:none}
     <div class="row" data-android><div>Ekran nie gaśnie</div><div class="seg" id="segKeep"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div>
 
     <div class="btns"><button class="btn pri" id="btnClose">Zamknij</button></div>
+  </div>
+</div>
+
+<!-- kalibracja jednej sondy -->
+<div class="modal" id="mCal" hidden>
+  <div class="box" role="dialog" aria-label="Kalibracja sondy" style="width:min(34rem,100%)">
+    <h2 id="clTitle">Kalibracja</h2>
+    <div class="cl-live">
+      <div class="cl-t" id="clT">--<small>°C</small></div>
+      <div class="cl-raw" id="clRaw">—</div>
+      <div class="chip stab" id="clStab" data-s="wait"><span class="led"></span><span id="clStabTxt">czekam na odczyt…</span></div>
+    </div>
+    <div class="row"><div>Stan kalibracji<small id="clState">—</small></div><button class="btn" id="clReset">Przywróć fabryczną</button></div>
+    <h3>Zapisz punkt</h3>
+    <p class="note">Zanurz samą końcówkę sondy (3–4 cm), mieszaj i poczekaj, aż odczyt będzie stabilny. Dwa punkty odległe o co najmniej 15 °C wyliczą krzywą sondy, jeden punkt tylko ją przesunie.</p>
+    <div class="cl-pts">
+      <button class="btn" data-clt="0">0 °C<small>woda z dużą ilością lodu</small></button>
+      <button class="btn" data-clt="100">100 °C<small>wrzątek, sonda nie dotyka garnka</small></button>
+    </div>
+    <div class="cl-ref">
+      <input class="inp" id="clRef" type="number" inputmode="decimal" step="0.1" placeholder="np. 63.5" style="width:8rem">
+      <button class="btn" id="clSave">Zapisz temperaturę z termometru</button>
+    </div>
+    <p class="note" id="clMsg"></p>
+    <div class="cl-nav">
+      <div><button class="btn" id="clPrev">‹ Poprzednia</button> <button class="btn" id="clNext">Następna ›</button></div>
+      <button class="btn pri" id="clClose">Gotowe</button>
+    </div>
   </div>
 </div>
 
@@ -898,7 +943,7 @@ function openSettings(){
 function closeSettings(){
   var nh = cleanHost($('#setHost').value);
   if (nh !== (S.host || '')){ S.host = nh; save('host', nh); S.active = null; S.fails = 0; poll(true); }
-  $('#mSettings').hidden = true; clearInterval(calTimer);
+  $('#mSettings').hidden = true; clearInterval(calTimer); closeCal();
 }
 $('#btnGear').onclick = openSettings;
 $('#btnClose').onclick = closeSettings;
@@ -932,19 +977,98 @@ segBind('segFull', function(v){ if (A){ try{ A.setFullscreen(v === '1'); }catch(
 segBind('segKeep', function(v){ if (A){ try{ A.setKeepOn(v === '1'); }catch(e){} } segSet('segKeep', v); });
 
 /* kalibracja */
+var CAL = null;                               // ostatnie dane z /api/cal
+var CAL_NM = ['S1', 'S2', 'S3', 'S4', 'K'];
+function calName(i){ return CAL_NM[i] + ' · ' + (i < 4 ? S.names[i] : 'komora'); }
+function fmtR(r){ return r == null ? '—' : (r >= 10000 ? (r / 1000).toFixed(1) : r >= 1000 ? (r / 1000).toFixed(2) : String(Math.round(r))).replace('.', ',') + (r >= 1000 ? ' kΩ' : ' Ω'); }
+function fmtC(t){ return String(Math.round(t * 10) / 10).replace('.', ','); }
+function calShort(p){ return p.c1 == null ? 'fabryczna' : p.c2 == null ? '1 punkt' : '2 punkty'; }
+function calLong(p){
+  if (p.c1 == null) return 'fabryczna (NTC 100 kΩ, B 3950)';
+  if (p.c2 == null) return '1 punkt: ' + fmtC(p.c1) + ' °C · beta ' + p.beta;
+  return '2 punkty: ' + fmtC(p.c1) + ' °C i ' + fmtC(p.c2) + ' °C · beta ' + p.beta;
+}
 function loadCal(){
-  if (!S.active || $('#mSettings').hidden) return;
+  if (!S.active || ($('#mSettings').hidden && $('#mCal').hidden)) return;
   fetchJ(base() + '/api/cal', 3000).then(function(c){
-    var h = '', nm = ['S1', 'S2', 'S3', 'S4', 'K'];
+    CAL = c;
+    var h = '';
     c.p.forEach(function(p, i){
-      var t = i < 4 ? (S.d ? S.d.p[i].t : null) : (S.d ? S.d.k.t : null), ok = p.err === 0;
-      h += '<tr><td>' + nm[i] + (i < 4 ? ' · ' + esc(S.names[i]) : ' · komora') + '</td><td>' + p.v.toFixed(2) + ' V</td><td>' +
-        (p.r != null && ok ? (p.r >= 1000 ? (p.r / 1000).toFixed(1) + ' kΩ' : Math.round(p.r) + ' Ω') : '—') + '</td><td>' + p.beta + '</td><td>' +
-        (ok && t != null ? fmtT(t) + ' °C' : ERR_TXT[p.err] || '—') + '</td></tr>';
+      var ok = p.err === 0;
+      h += '<tr><td>' + esc(calName(i)) + '<span class="st' + (p.c1 != null ? ' c' : '') + '">' + calShort(p) + '</span></td><td>' +
+        (ok && p.t != null ? fmtT(p.t) + ' °C' : ERR_TXT[p.err] || '—') + '</td><td><button class="btn" data-calp="' + i + '">Kalibruj</button></td></tr>';
     });
     $('#calBody').innerHTML = h;
-  }, function(){});
+    if (!$('#mCal').hidden) clRender();
+  }, function(){ if (!$('#mCal').hidden) $('#clStabTxt').textContent = 'brak połączenia ze sterownikiem'; });
 }
+$('#calBody').addEventListener('click', function(e){
+  var b = e.target.closest('[data-calp]'); if (b) openCal(+b.getAttribute('data-calp'));
+});
+
+/* okno kalibracji jednej sondy */
+var clIdx = 0, clHist = [], clTimer = null;
+function openCal(i){
+  clIdx = i; clHist = []; $('#clMsg').textContent = ''; $('#clRef').value = '';
+  $('#clTitle').textContent = 'Kalibracja ' + calName(i);
+  $('#mCal').hidden = false;
+  clRender(); clearInterval(clTimer); clTimer = setInterval(loadCal, 1000); loadCal();
+}
+function closeCal(){ $('#mCal').hidden = true; clearInterval(clTimer); }
+function clStable(){
+  // stabilny: co najmniej 20 s odczytów i rozrzut z ostatnich 20 s do 0,3 °C
+  var now = Date.now(), pts = clHist.filter(function(x){ return now - x.ms <= 20000; });
+  if (!pts.length || now - clHist[0].ms < 20000) return {ok: false, wait: true};
+  var mn = Infinity, mx = -Infinity;
+  pts.forEach(function(x){ mn = Math.min(mn, x.t); mx = Math.max(mx, x.t); });
+  return {ok: mx - mn <= 0.3, d: mx - mn};
+}
+function clRender(){
+  var p = CAL && CAL.p ? CAL.p[clIdx] : null, run = S.d && S.d.st === 'run';
+  var good = p && p.err === 0 && p.t != null;
+  if (good){ clHist.push({ms: Date.now(), t: p.t}); clHist = clHist.filter(function(x){ return Date.now() - x.ms <= 60000; }); } else clHist = [];
+  $('#clT').innerHTML = (good ? fmtT(p.t) : '--') + '<small>°C</small>';
+  $('#clRaw').textContent = p ? (p.v.toFixed(2).replace('.', ',') + ' V · ' + (good ? fmtR(p.r) : (ERR_TXT[p.err] || '—'))) : '—';
+  $('#clState').textContent = p ? calLong(p) : '—';
+  var stb = $('#clStab'), tx = $('#clStabTxt');
+  if (run){ stb.setAttribute('data-s', 'bad'); tx.textContent = 'trwa wędzenie – kalibracja niedostępna'; }
+  else if (!good){ stb.setAttribute('data-s', 'bad'); tx.textContent = p ? 'sonda: ' + (ERR_TXT[p.err] || 'brak odczytu') : 'czekam na odczyt…'; }
+  else {
+    var s2 = clStable();
+    if (s2.ok){ stb.setAttribute('data-s', 'ok'); tx.textContent = 'stabilny – możesz zapisać'; }
+    else { stb.setAttribute('data-s', 'wait'); tx.textContent = s2.wait ? 'sprawdzam stabilność…' : 'zmienia się ±' + fmtC(s2.d / 2) + ' °C – poczekaj'; }
+  }
+  $$('#mCal [data-clt], #clSave, #clReset').forEach(function(b){ b.disabled = run || !p; });
+  $$('#mCal [data-clt], #clSave').forEach(function(b){ b.disabled = run || !good; });
+  $('#clPrev').disabled = clIdx === 0; $('#clNext').disabled = clIdx === 4;
+}
+function clSavePoint(t){
+  var p = CAL && CAL.p ? CAL.p[clIdx] : null; if (!p) return;
+  var st = clStable(), nm = calName(clIdx);
+  var msg = 'Sonda ' + nm + ' jest teraz w temperaturze ' + fmtC(t) + ' °C, a pokazuje ' + fmtT(p.t) + ' °C.';
+  if (p.c1 != null && Math.abs(t - p.c1) >= 15) msg += ' To będzie drugi punkt (pierwszy: ' + fmtC(p.c1) + ' °C) – sterownik wyliczy krzywą sondy.';
+  else if (p.c1 != null) msg += ' Zastąpi poprzedni punkt ' + fmtC(p.c1) + ' °C.';
+  if (!st.ok) msg += ' Uwaga: odczyt nie jest jeszcze stabilny.';
+  confirmBox('Zapisać punkt ' + fmtC(t) + ' °C?', msg, 'Zapisz', st.ok ? 'pri' : 'bad').then(function(ok){
+    if (!ok) return;
+    api('/api/cal?p=' + clIdx + '&t=' + t).then(function(r){ $('#clMsg').textContent = r.msg; clHist = []; loadCal(); },
+      function(){ $('#clMsg').textContent = 'Nie udało się zapisać – brak połączenia ze sterownikiem.'; });
+  });
+}
+$$('#mCal [data-clt]').forEach(function(b){ b.onclick = function(){ clSavePoint(+b.getAttribute('data-clt')); }; });
+$('#clSave').onclick = function(){
+  var t = parseFloat(String($('#clRef').value).replace(',', '.'));
+  if (isNaN(t) || t < -10 || t > 160){ $('#clMsg').textContent = 'Wpisz temperaturę z termometru wzorcowego (−10…160 °C).'; return; }
+  clSavePoint(t);
+};
+$('#clReset').onclick = function(){
+  confirmBox('Przywrócić kalibrację fabryczną?', 'Sonda ' + calName(clIdx) + ' wróci do krzywej domyślnej (NTC 100 kΩ, B 3950). Pozostałe sondy się nie zmienią.', 'Przywróć', 'bad').then(function(ok){
+    if (ok) api('/api/cal?reset=1&p=' + clIdx).then(function(r){ $('#clMsg').textContent = r.msg; loadCal(); }, function(){ $('#clMsg').textContent = 'Brak połączenia ze sterownikiem.'; });
+  });
+};
+$('#clPrev').onclick = function(){ if (clIdx > 0) openCal(clIdx - 1); };
+$('#clNext').onclick = function(){ if (clIdx < 4) openCal(clIdx + 1); };
+$('#clClose').onclick = closeCal;
 function calPoint(t){
   if (!S.d) return;
   if (S.d.st === 'run'){ $('#calMsg').textContent = 'Kalibracja jest niedostępna w trakcie wędzenia.'; return; }
@@ -956,14 +1080,14 @@ function calPoint(t){
 $$('[data-cal]').forEach(function(b){ b.onclick = function(){ calPoint(+b.getAttribute('data-cal')); }; });
 $('#btnCalT').onclick = function(){ var t = parseFloat(String($('#calT').value).replace(',', '.')); if (isNaN(t) || t < -5 || t > 150){ $('#calMsg').textContent = 'Wpisz temperaturę od −5 do 150 °C.'; return; } calPoint(t); };
 $('#btnCalReset').onclick = function(){
-  confirmBox('Przywrócić kalibrację fabryczną?', 'Wszystkie sondy wrócą do krzywej domyślnej (NTC 100 kΩ, B 3950).', 'Przywróć', 'bad').then(function(ok){
+  confirmBox('Przywrócić kalibrację fabryczną wszystkim sondom?', 'Wszystkie sondy wrócą do krzywej domyślnej (NTC 100 kΩ, B 3950).', 'Przywróć', 'bad').then(function(ok){
     if (ok) api('/api/cal?reset=1').then(function(r){ $('#calMsg').textContent = r.msg; loadCal(); }, function(){});
   });
 };
 
 /* zamykanie okien kliknięciem w tło */
-['mSettings', 'mPicker'].forEach(function(id){
-  $('#' + id).addEventListener('click', function(e){ if (e.target.id === id){ if (id === 'mSettings') closeSettings(); else this.hidden = true; } });
+['mSettings', 'mPicker', 'mCal'].forEach(function(id){
+  $('#' + id).addEventListener('click', function(e){ if (e.target.id === id){ if (id === 'mSettings') closeSettings(); else if (id === 'mCal') closeCal(); else this.hidden = true; } });
 });
 })();
 </script>

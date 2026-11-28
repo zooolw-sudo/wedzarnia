@@ -72,6 +72,7 @@ struct Probe {
   // kalibracja: krzywa beta przechodząca przez punkt (tref, rref)
   float tref = 25.0f, rref = NTC_R25, beta = NTC_BETA;
   float c1t = NAN, c1r = NAN;  // pierwszy punkt kalibracji (do wyliczenia beta z drugiego)
+  float c2t = NAN;             // drugi punkt (tylko do pokazania w aplikacji)
 };
 Probe pr[NP];
 
@@ -168,6 +169,7 @@ static void loadCfg() {
     snprintf(k, sizeof(k), "b%d", i);  pr[i].beta = prefs.getFloat(k, pr[i].beta);
     snprintf(k, sizeof(k), "ct%d", i); pr[i].c1t = prefs.getFloat(k, NAN);
     snprintf(k, sizeof(k), "cr%d", i); pr[i].c1r = prefs.getFloat(k, NAN);
+    snprintf(k, sizeof(k), "c2%d", i); pr[i].c2t = prefs.getFloat(k, NAN);
   }
   prefs.end();
 }
@@ -197,6 +199,7 @@ static void saveCal() {
     snprintf(k, sizeof(k), "b%d", i);  prefs.putFloat(k, pr[i].beta);
     snprintf(k, sizeof(k), "ct%d", i); prefs.putFloat(k, pr[i].c1t);
     snprintf(k, sizeof(k), "cr%d", i); prefs.putFloat(k, pr[i].c1r);
+    snprintf(k, sizeof(k), "c2%d", i); prefs.putFloat(k, pr[i].c2t);
   }
   prefs.end();
 }
@@ -535,53 +538,85 @@ static void handleSet() {
 
 // kalibracja: /api/cal?t=100  (wszystkie podłączone sondy w tej samej wodzie)
 //             /api/cal?t=0&p=2 (tylko S3; p=0..3 mięso, 4 komora)
-//             /api/cal?reset=1
+//             /api/cal?reset=1 (wszystkie)  /api/cal?reset=1&p=2 (tylko S3)
+static void probeName(int i, char *out, size_t n) { snprintf(out, n, i == KI ? "K" : "S%d", i + 1); }
+static void fmtC(float t, char *out, size_t n) {   // 63.5 -> "63,5"
+  long x = lroundf(t * 10.0f);
+  snprintf(out, n, "%s%ld,%ld", x < 0 ? "-" : "", labs(x) / 10, labs(x) % 10);
+}
+static void calReset(int i) {
+  pr[i].tref = 25; pr[i].rref = NTC_R25; pr[i].beta = NTC_BETA;
+  pr[i].c1t = NAN; pr[i].c1r = NAN; pr[i].c2t = NAN;
+}
 static void handleCal() {
+  int only = server.hasArg("p") ? server.arg("p").toInt() : -1;
+  if (only >= NP || (server.hasArg("p") && only < 0)) { sendResult(false, "Nieznana sonda"); return; }
+  char name[4] = "";
+  if (only >= 0) probeName(only, name, sizeof(name));
   if (server.hasArg("reset")) {
-    for (int i = 0; i < NP; i++) {
-      pr[i].tref = 25; pr[i].rref = NTC_R25; pr[i].beta = NTC_BETA; pr[i].c1t = NAN; pr[i].c1r = NAN;
+    if (st == ST_RUN) { sendResult(false, "Kalibracja niedostępna w trakcie wędzenia"); return; }
+    char out[96];
+    if (only >= 0) {
+      calReset(only);
+      snprintf(out, sizeof(out), "%s: przywrócono kalibrację fabryczną", name);
+    } else {
+      for (int i = 0; i < NP; i++) calReset(i);
+      snprintf(out, sizeof(out), "Kalibracja wszystkich sond przywrócona do ustawień fabrycznych");
     }
     saveCal();
-    sendResult(true, "Kalibracja przywrócona do ustawień fabrycznych");
+    sendResult(true, out);
     return;
   }
   if (server.hasArg("t")) {
     if (st == ST_RUN) { sendResult(false, "Kalibracja niedostępna w trakcie wędzenia"); return; }
     float T = server.arg("t").toFloat();
-    int only = server.hasArg("p") ? server.arg("p").toInt() : -1;
+    char ts[12]; fmtC(T, ts, sizeof(ts));
+    if (T < -10.0f || T > 160.0f) { sendResult(false, "Temperatura wzorcowa poza zakresem −10…160 °C"); return; }
     char done[64] = "", bad[96] = "";
+    bool beta2 = false;
     for (int i = 0; i < NP; i++) {
       if (only >= 0 && i != only) continue;
       Probe &p = pr[i];
-      char name[4];
-      snprintf(name, sizeof(name), i == KI ? "K" : "S%d", i + 1);
-      if (p.err != 0 || isnan(p.r)) continue;
+      char nm[4]; probeName(i, nm, sizeof(nm));
+      if (p.err != 0 || isnan(p.r)) {
+        if (only >= 0) {
+          char out[96]; snprintf(out, sizeof(out), "%s: brak poprawnego odczytu (sonda odłączona albo uszkodzona)", nm);
+          sendResult(false, out); return;
+        }
+        continue;
+      }
       if (p.v > 3.0f || p.v < 0.12f) {  // poza zakresem, w którym ADC mierzy wiarygodnie
         strncat(bad, " ", sizeof(bad) - strlen(bad) - 1);
-        strncat(bad, name, sizeof(bad) - strlen(bad) - 1);
+        strncat(bad, nm, sizeof(bad) - strlen(bad) - 1);
         continue;
       }
       float r = p.r;
       if (isnan(p.c1t) || fabsf(T - p.c1t) < 15.0f) {
         // pierwszy punkt (albo powtórzony): przesuwa krzywą, beta bez zmian
-        p.tref = T; p.rref = r; p.c1t = T; p.c1r = r;
+        p.tref = T; p.rref = r; p.c1t = T; p.c1r = r; p.c2t = NAN;
       } else {
         // drugi punkt: wylicza beta z dwóch temperatur
         float b = logf(p.c1r / r) / (1.0f / (p.c1t + 273.15f) - 1.0f / (T + 273.15f));
         if (b < 2000 || b > 6000 || isnan(b)) {
           strncat(bad, " ", sizeof(bad) - strlen(bad) - 1);
-          strncat(bad, name, sizeof(bad) - strlen(bad) - 1);
+          strncat(bad, nm, sizeof(bad) - strlen(bad) - 1);
           continue;
         }
-        p.beta = b; p.tref = p.c1t; p.rref = p.c1r;
+        p.beta = b; p.tref = p.c1t; p.rref = p.c1r; p.c2t = T;
+        beta2 = true;
       }
       strncat(done, " ", sizeof(done) - strlen(done) - 1);
-      strncat(done, name, sizeof(done) - strlen(done) - 1);
+      strncat(done, nm, sizeof(done) - strlen(done) - 1);
     }
     saveCal();
     char out[320];
-    if (done[0] && !bad[0]) snprintf(out, sizeof(out), "Zapisano punkt %.1f °C dla:%s", T, done);
-    else if (done[0]) snprintf(out, sizeof(out), "Zapisano %.1f °C dla:%s. Pominięte (zły odczyt):%s", T, done, bad);
+    if (only >= 0 && done[0]) {
+      if (beta2) snprintf(out, sizeof(out), "%s: zapisano drugi punkt %s °C, nowa beta %.0f", name, ts, pr[only].beta);
+      else snprintf(out, sizeof(out), "%s: zapisano punkt %s °C", name, ts);
+    }
+    else if (only >= 0) snprintf(out, sizeof(out), "%s: nic nie zapisano – odczyt poza zakresem albo punkt niezgodny z poprzednim (sprawdź temperaturę wzorcową)", name);
+    else if (done[0] && !bad[0]) snprintf(out, sizeof(out), "Zapisano punkt %s °C dla:%s", ts, done);
+    else if (done[0]) snprintf(out, sizeof(out), "Zapisano %s °C dla:%s. Pominięte (zły odczyt):%s", ts, done, bad);
     else if (bad[0]) snprintf(out, sizeof(out), "Nic nie zapisano – odczyt poza zakresem:%s", bad);
     else snprintf(out, sizeof(out), "Nic nie zapisano – brak podłączonych sond");
     sendResult(done[0] != 0, out);
@@ -596,6 +631,8 @@ static void handleCal() {
     J(",\"rref\":"); Jf(pr[i].rref, "%.0f");
     J(",\"beta\":"); Jf(pr[i].beta, "%.0f");
     J(",\"c1\":"); Jf(pr[i].c1t);
+    J(",\"c2\":"); Jf(pr[i].c2t);
+    J(",\"t\":"); Jf(pr[i].t);
     J(",\"r\":"); Jf(pr[i].r, "%.0f");
     J(",\"v\":%.3f,\"err\":%u}", pr[i].v, pr[i].err);
   }

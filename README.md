@@ -88,12 +88,18 @@ Dioda na płytce: świeci = grzałka włączona, miga = brak połączenia z WiFi
 
 ## Kalibracja
 
-W aplikacji: Ustawienia → Kalibracja sond.
+W aplikacji: Ustawienia → Kalibracja sond. Tabela pokazuje odczyt i stan kalibracji każdej sondy (fabryczna / 1 punkt / 2 punkty).
 
-1. Wszystkie sondy razem do wody z lodem, odczekaj 2 minuty → **Punkt 0 °C**.
-2. Wszystkie sondy do wrzątku → **Punkt 100 °C**.
+**Każda sonda osobno** – przycisk **Kalibruj** przy sondzie otwiera okno z dużym odczytem na żywo i wskaźnikiem stabilności (odczyt stabilny = zmiana do 0,3 °C przez 20 s):
 
-Każda sonda dostaje własną krzywą. Zamiast 0/100 °C możesz wpisać temperaturę z termometru wzorcowego.
+1. Końcówka sondy (3–4 cm) do wody z dużą ilością lodu, mieszaj, poczekaj na „stabilny” → **0 °C**.
+2. Do wrzątku (sonda nie dotyka garnka) → **100 °C**. Sterownik wyliczy z dwóch punktów krzywą (beta) tej sondy.
+3. Zamiast 0/100 °C możesz wpisać temperaturę z termometru wzorcowego. Jeden punkt tylko przesuwa krzywą; punkty muszą być odległe o co najmniej 15 °C, inaczej nowy zastępuje poprzedni.
+4. **Następna ›** przechodzi do kolejnej sondy. **Przywróć fabryczną** kasuje kalibrację tylko tej sondy.
+
+**Wszystkie naraz** – sondy razem w tej samej wodzie → **Punkt 0 °C**, potem **Punkt 100 °C**. Każda sonda i tak dostaje własną krzywą.
+
+Kalibracja jest zablokowana w trakcie wędzenia i zapisuje się w ESP32 (zostaje po wyłączeniu zasilania).
 
 ## Jak działa regulacja
 
@@ -111,6 +117,9 @@ Każda sonda dostaje własną krzywą. Zamiast 0/100 °C możesz wpisać tempera
 | `POST /api/cmd?do=start\|stop\|ack` | start, stop, potwierdzenie końca/awarii |
 | `POST /api/set?k=75&h=2&t1=68&…&end=0&maxmin=720&kmax=140` | nastawy |
 | `POST /api/cal?t=100` | punkt kalibracji (wszystkie sondy) |
+| `POST /api/cal?t=0&p=1` | punkt kalibracji tylko jednej sondy (p: 0–3 = S1–S4, 4 = komora) |
+| `POST /api/cal?reset=1[&p=1]` | kalibracja fabryczna (wszystkich albo jednej sondy) |
+| `GET /api/cal` | stan kalibracji: punkty `c1`, `c2`, `beta`, odczyt `t`, `r`, `v` |
 | `POST /api/set?batv=3.92` | kalibracja napięcia akumulatora (`batv=0` kasuje) |
 | `GET /` | prosty podgląd w przeglądarce |
 | `GET /wifi` | ustawienia WiFi |
