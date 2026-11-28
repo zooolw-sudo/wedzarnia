@@ -1,13 +1,13 @@
 /*
   WĘDZARNIA ESP32
-  Sterownik wędzarni: 4 sondy mięsa + sonda komory (NTC 10 kΩ, B 3435, np. sondy zgodne z ThermoPro),
+  Sterownik wędzarni: 4 sondy mięsa + sonda komory (NTC 100 kΩ, B 3950 – ok. 110 kΩ w temp. pokojowej, sondy zgodne z ThermoPro),
   grzałka 230 V przez przekaźnik SSR, dane i sterowanie przez WiFi
   (aplikacja „Wędzarnia” na tablecie albo przeglądarka).
 
   Podłączenie (schemat w README):
     S1..S4 (mięso) -> GPIO32, GPIO33, GPIO34, GPIO35
     K (komora)     -> GPIO36 (VP)
-    każdy kanał:   3V3 -> 4,7 kΩ -> pin -> sonda -> GND, 100 nF pin–GND
+    każdy kanał:   3V3 -> 47 kΩ -> pin -> sonda -> GND, 100 nF pin–GND
     SSR            -> GPIO26 -> 1 kΩ -> baza BC547 (10 kΩ baza–GND), kolektor -> SSR 4−, SSR 3+ -> 5V
     akumulator     -> (opcjonalnie) B+ ogniw -> 100 kΩ -> GPIO39 (VN) -> 100 kΩ -> GND, 100 nF VN–GND
 
@@ -39,10 +39,10 @@ static const uint8_t PIN_BOOT = 0;      // przycisk BOOT: przytrzymaj 5 s = konf
 static const uint8_t PIN_BAT = 39;      // VN: napięcie akumulatora przez dzielnik 100k/100k (opcjonalnie)
 static const float BAT_DIV = 2.0f;      // (R górny + R dolny) / R dolny
 
-static const float R_FIX = 4700.0f;     // rezystor dzielnika (ok. połowa rezystancji sondy w 25 °C)
-// domyślna krzywa sondy przed kalibracją: NTC 10 kΩ w 25 °C, B = 3435
-static const float NTC_R25 = 10000.0f;
-static const float NTC_BETA = 3435.0f;
+static const float R_FIX = 47000.0f;    // rezystor dzielnika (ok. połowa rezystancji sondy w 25 °C)
+// domyślna krzywa sondy przed kalibracją: NTC 100 kΩ w 25 °C, B = 3950
+static const float NTC_R25 = 100000.0f;
+static const float NTC_BETA = 3950.0f;
 static const float VCC = 3.30f;         // napięcie zasilania dzielnika
 
 // ================== SIEĆ ==================
@@ -159,7 +159,9 @@ static void loadCfg() {
   prefs.end();
 
   prefs.begin("cal", true);
-  for (int i = 0; i < NP; i++) {
+  // kalibracja zapisana przy innym rezystorze dzielnika (np. 4,7 kΩ ze starszej wersji) nie pasuje – pomijamy ją
+  bool calOk = prefs.getFloat("rfix", 0) == R_FIX;
+  for (int i = 0; calOk && i < NP; i++) {
     char k[8];
     snprintf(k, sizeof(k), "tr%d", i); pr[i].tref = prefs.getFloat(k, pr[i].tref);
     snprintf(k, sizeof(k), "rr%d", i); pr[i].rref = prefs.getFloat(k, pr[i].rref);
@@ -187,6 +189,7 @@ static void saveCfg() {
 
 static void saveCal() {
   prefs.begin("cal", false);
+  prefs.putFloat("rfix", R_FIX);
   for (int i = 0; i < NP; i++) {
     char k[8];
     snprintf(k, sizeof(k), "tr%d", i); prefs.putFloat(k, pr[i].tref);
