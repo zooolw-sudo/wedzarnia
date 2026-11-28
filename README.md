@@ -77,14 +77,31 @@ Zasada: rezystor ≈ połowa rezystancji sondy w 25 °C. Wtedy pomiar działa od
 
 ## Program ESP32
 
-1. Arduino IDE, pakiet płytek „esp32” (Espressif), płytka **ESP32 Dev Module**.
-2. Otwórz `esp32/wedzarnia/wedzarnia.ino` i wgraj. Dodatkowe biblioteki nie są potrzebne.
+1. Arduino IDE, pakiet płytek „esp32” (Espressif, wersja 2.0.x), płytka **ESP32 Dev Module**, Narzędzia → Partition Scheme: **Default 4MB with spiffs** (dwa miejsca na program – potrzebne do aktualizacji przez WiFi).
+2. Otwórz `esp32/wedzarnia/wedzarnia.ino` i wgraj kablem USB. Dodatkowe biblioteki nie są potrzebne. Kablem wystarczy wgrać raz – kolejne wersje idą przez WiFi.
 3. Pierwsze uruchomienie: ESP32 tworzy sieć **Wedzarnia-ESP32** (hasło `wedzarnia`). Połącz się z nią telefonem, otwórz `192.168.4.1/wifi`, wybierz domowe WiFi i wpisz hasło.
 4. Po restarcie sterownik jest pod adresem `http://wedzarnia.local` (albo IP z routera). Aplikacja znajdzie go sama.
 
 Przycisk BOOT przytrzymany 5 s (poza wędzeniem) kasuje WiFi i znów uruchamia sieć konfiguracyjną. Gdy domowe WiFi zniknie na dłużej niż 30 s, ESP32 też włącza własną sieć, a tablet może się z nią połączyć bezpośrednio.
 
 Dioda na płytce: świeci = grzałka włączona, miga = brak połączenia z WiFi.
+
+## Aktualizacja programu przez WiFi
+
+Od wersji 1.1.0 sterownik aktualizuje się bez kabla. Aplikacja ma w sobie program zbudowany z tej samej wersji kodu, więc ESP32 nie potrzebuje internetu.
+
+1. Ustawienia → **Program sterownika**: wersja w sterowniku i w aplikacji. Gdy aplikacja ma nowszą, pojawia się podpowiedź i przycisk **Aktualizuj**.
+2. Aktualizuj → potwierdź. Aplikacja wysyła program z paskiem postępu (ok. 820 kB), sterownik sprawdza sumę kontrolną, zapisuje program w drugim miejscu i uruchamia się ponownie.
+3. Gdy sterownik zgłosi się z nową wersją, aplikacja pokazuje „Gotowe”.
+
+**Wybierz plik…** wgrywa dowolny plik `wedzarnia.bin` (z GitHuba: Releases → *Program sterownika ESP32*, albo z Arduino IDE: Szkic → Eksportuj skompilowany plik binarny). Z komputera: strona `http://wedzarnia.local/update`.
+
+Zabezpieczenia:
+- w trakcie wędzenia aktualizacja jest zablokowana, a na czas zapisu grzałka jest wyłączona;
+- przerwane wysyłanie, zły plik albo zła suma kontrolna – stary program zostaje i działa dalej;
+- nowy program musi się zgłosić (zapytanie aplikacji albo połączenie z WiFi) – jeśli w ciągu 5 minut tego nie zrobi albo się zawiesi, ESP32 sam wraca do poprzedniej wersji.
+
+Numer wersji jest w `FW_VERSION` na początku `wedzarnia.ino` – przy każdej zmianie programu trzeba go podnieść.
 
 ## Kalibracja
 
@@ -123,3 +140,5 @@ Kalibracja jest zablokowana w trakcie wędzenia i zapisuje się w ESP32 (zostaje
 | `POST /api/set?batv=3.92` | kalibracja napięcia akumulatora (`batv=0` kasuje) |
 | `GET /` | prosty podgląd w przeglądarce |
 | `GET /wifi` | ustawienia WiFi |
+| `POST /api/ota?size=…&md5=…` | nowy program (multipart, plik .bin), potem restart; `fw` w `/api/state` = wersja |
+| `GET /update` | aktualizacja programu z przeglądarki |

@@ -195,6 +195,7 @@ button:focus{outline:none}
 .calbtns > *{margin:.3rem .5rem .3rem 0}
 .note{font-size:.85rem;color:var(--muted)}
 .cal .btn{padding:.35rem .7rem;font-size:.85rem}
+.fw-prog{width:100%;height:10px;margin-top:.6rem;accent-color:var(--accent)}
 .cal .st{display:block;color:var(--muted);font-size:.75rem}
 .cal .st.c{color:var(--ok)}
 .cl-live{display:grid;justify-items:center;grid-gap:.35rem;gap:.35rem;padding:.6rem 0 .9rem;border-bottom:1px solid var(--line)}
@@ -338,6 +339,14 @@ button:focus{outline:none}
     <div class="row"><div>Kalibracja napięcia<small>Zmierz miernikiem napięcie na ogniwach (B+ i B−) i wpisz je tutaj</small></div>
       <div><input class="inp" id="batMeas" type="number" step="0.01" placeholder="np. 3.92" style="width:8rem"> <button class="btn" id="btnBatCal">Zapisz</button></div></div>
     <p class="note" id="batMsg"></p>
+
+    <h3>Program sterownika</h3>
+    <div class="row"><div>W sterowniku<small id="fwDev">—</small></div><span class="chip" id="fwChip" data-s="wait"><span class="led"></span><span id="fwChipTxt">—</span></span></div>
+    <div class="row"><div>W aplikacji<small id="fwApp">—</small></div><button class="btn pri" id="btnFwUpd" disabled>Aktualizuj</button></div>
+    <div class="row"><div>Z pliku<small>Plik wedzarnia.bin z GitHuba albo z Arduino IDE</small></div><button class="btn" id="btnFwFile" disabled>Wybierz plik…</button></div>
+    <input type="file" id="fwFile" accept=".bin,application/octet-stream" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+    <progress class="fw-prog" id="fwProg" max="100" value="0" hidden></progress>
+    <p class="note" id="fwMsg">Aktualizacja trwa zwykle krócej niż minutę i jest zablokowana w trakcie wędzenia. Jeśli nowy program nie zadziała, sterownik sam wróci do poprzedniego.</p>
 
     <h3>Ekran i dźwięk</h3>
     <div class="row"><div>Motyw</div><div class="seg" id="segTheme"><button data-v="auto">auto</button><button data-v="dark">ciemny</button><button data-v="light">jasny</button></div></div>
@@ -702,6 +711,7 @@ function render(){
   conn.setAttribute('data-s', S.active && !stale ? 'ok' : (S.lastOk ? 'bad' : 'wait'));
   conn.querySelector('.t').textContent = S.active && !stale ? (d && d.wifi && d.wifi.ap && !d.wifi.sta ? 'Sieć ESP32' : 'Połączono') : (S.lastOk ? 'Brak połączenia' : 'Szukam sterownika…');
   $('#app').classList.toggle('stale', !!stale);
+  if (!$('#mSettings').hidden) renderFw();
   if (!d) return;
 
   renderBat(d.bat);
@@ -871,10 +881,12 @@ function onData(d, host){
   S.d = d; S.lastOk = Date.now(); S.fails = 0;
   if (S.active !== host){ S.active = host; save('lastHost', host); S.last = host; loadHistory(); }
   if (first) loadHistory();
+  fwHint(d);
   handleEvents(d);
   render();
 }
 function poll(force){
+  if (S.ota) return;                       // aktualizacja programu: odpytuje okno aktualizacji
   if (busy && !force) return;
   if (!S.active){ discover(); return; }
   busy = true;
@@ -905,7 +917,7 @@ window.__found = function(h){   // wywoływane przez aplikację Android po znale
 if (A && A.getFoundHost){ try{ S.found = cleanHost(A.getFoundHost()); }catch(e){} }
 
 function loadHistory(){
-  if (!S.active) return;
+  if (!S.active || S.ota) return;
   var req = ++S.histReq;
   fetchJ(base() + '/api/history', 8000).then(function(h){
     if (req !== S.histReq || !h || !h.d) return;
@@ -919,6 +931,107 @@ setInterval(function(){ var n = new Date(); $('#clock').textContent = n.getHours
 (function(){ var n = new Date(); $('#clock').textContent = n.getHours() + ':' + ('0' + n.getMinutes()).slice(-2); })();
 poll(true);
 
+/* ---------- aktualizacja programu sterownika (OTA) ---------- */
+var FW = null;          // program dołączony do aplikacji: {v, md5, size, date}
+function xhrLoad(url, type){
+  return new Promise(function(res, rej){
+    try {
+      var x = new XMLHttpRequest(); x.open('GET', url); if (type) x.responseType = type;
+      x.onload = function(){ if (x.status === 200 || x.status === 0) res(x.response); else rej(new Error('HTTP ' + x.status)); };
+      x.onerror = function(){ rej(new Error('brak pliku')); }; x.send();
+    } catch(e){ rej(e); }
+  });
+}
+xhrLoad('fw/fw.json').then(function(t){ try { FW = JSON.parse(t); if (S.d) fwHint(S.d); } catch(e){} }, function(){});
+function verCmp(a, b){
+  a = String(a).split('.'); b = String(b).split('.');
+  for (var i = 0; i < 3; i++){ var x = (+a[i] || 0) - (+b[i] || 0); if (x) return x; }
+  return 0;
+}
+function fwHint(d){
+  if (S.fwHinted || S.ota) return;
+  if (!d.fw){ S.fwHinted = true; toast('Program sterownika nie ma aktualizacji przez WiFi – wgraj raz kablem nową wersję (wedzarnia.ino).'); return; }
+  if (FW && verCmp(FW.v, d.fw) > 0){ S.fwHinted = true; toast('Dostępny nowy program sterownika ' + FW.v + ' – Ustawienia → Program sterownika.'); }
+}
+function renderFw(){
+  var d = S.d, dev = d && d.fw, run = d && d.st === 'run', on = !!(S.active && d && Date.now() - S.lastOk < 5000);
+  $('#fwDev').textContent = !on && !S.ota ? 'brak połączenia' : dev ? 'wersja ' + dev : 'starsza wersja, bez aktualizacji przez WiFi – wgraj raz kablem';
+  $('#fwApp').textContent = FW ? 'wersja ' + FW.v + ' z ' + String(FW.date).split('-').reverse().join('.') : 'brak – tylko wgrywanie z pliku';
+  var ch = $('#fwChip'), tx = $('#fwChipTxt');
+  if (S.ota){ ch.setAttribute('data-s', 'wait'); tx.textContent = 'aktualizacja…'; }
+  else if (!dev){ ch.setAttribute('data-s', 'bad'); tx.textContent = on ? 'wgraj kablem' : '—'; }
+  else if (FW && verCmp(FW.v, dev) > 0){ ch.setAttribute('data-s', 'wait'); tx.textContent = 'jest nowsza'; }
+  else { ch.setAttribute('data-s', 'ok'); tx.textContent = 'aktualny'; }
+  var off = S.ota || !on || !dev || run;
+  $('#btnFwUpd').disabled = off || !FW;
+  $('#btnFwUpd').textContent = dev && FW && verCmp(FW.v, dev) <= 0 ? 'Wgraj ponownie' : 'Aktualizuj';
+  $('#btnFwUpd').classList.toggle('pri', !!(dev && FW && verCmp(FW.v, dev) > 0));
+  $('#btnFwFile').disabled = off;
+  if (run && !S.ota) $('#fwMsg').textContent = 'Trwa wędzenie – aktualizacja będzie możliwa po zakończeniu.';
+}
+function fwMsg(t){ $('#fwMsg').textContent = t; }
+function fwEnd(t){ S.ota = false; $('#fwProg').hidden = true; fwMsg(t); renderFw(); poll(true); }
+function fwSend(blob, name, size, md5, target){
+  var host = S.active; if (!host) return;
+  S.ota = true; renderFw();
+  var pr = $('#fwProg'); pr.hidden = false; pr.value = 0; fwMsg('Wysyłam program… 0%');
+  var fd = new FormData(); fd.append('fw', blob, name);
+  var x = new XMLHttpRequest();
+  x.open('POST', 'http://' + host + '/api/ota?size=' + size + (md5 ? '&md5=' + md5 : ''));
+  x.timeout = 180000;
+  x.upload.onprogress = function(e){
+    if (!e.lengthComputable) return;
+    var pc = Math.round(e.loaded * 100 / e.total); pr.value = pc * 0.9;
+    fwMsg(pc < 100 ? 'Wysyłam program… ' + pc + '%' : 'Sterownik zapisuje i sprawdza program…');
+  };
+  x.onload = function(){
+    var r = null; try { r = JSON.parse(x.responseText); } catch(e){}
+    if (x.status !== 200 || !r || !r.ok){ fwEnd((r && r.msg) || ('Sterownik odrzucił plik (HTTP ' + x.status + '). Stary program zostaje.')); return; }
+    pr.value = 92; fwMsg('Program zapisany. Sterownik uruchamia się ponownie…');
+    fwWait(host, target, Date.now());
+  };
+  x.onerror = function(){ fwEnd('Błąd połączenia podczas wysyłania – stary program zostaje. Spróbuj ponownie bliżej routera.'); };
+  x.ontimeout = function(){ fwEnd('Sterownik nie odpowiedział w 3 minuty – stary program zostaje.'); };
+  x.send(fd);
+}
+function fwWait(host, target, t0){
+  // po restarcie sterownik zgłasza się z nową wersją; to zapytanie zatwierdza nowy program
+  setTimeout(function(){
+    fetchJ('http://' + host + '/api/state', 2500).then(function(d){
+      if (!d || !d.fw){ fwEnd('Sterownik odpowiada, ale bez numeru wersji – sprawdź plik.'); return; }
+      $('#fwProg').value = 100;
+      onData(d, host);
+      if (target && d.fw !== target) fwEnd('Sterownik działa z wersją ' + d.fw + ' zamiast ' + target + ' – nowy program nie został uruchomiony.');
+      else { fwEnd('Gotowe – sterownik działa z programem ' + d.fw + '.'); chime(); }
+    }, function(){
+      if (Date.now() - t0 < 90000) fwWait(host, target, t0);
+      else fwEnd('Sterownik nie odpowiada od 90 s. Sprawdź zasilanie i WiFi. Jeśli nowy program nie połączy się z siecią w 5 minut, sterownik wróci do poprzedniego.');
+    });
+  }, 2000);
+}
+$('#btnFwUpd').onclick = function(){
+  var d = S.d; if (!FW || !d || !d.fw) return;
+  var again = verCmp(FW.v, d.fw) <= 0;
+  confirmBox(again ? 'Wgrać program ' + FW.v + ' ponownie?' : 'Zaktualizować sterownik do ' + FW.v + '?',
+    'Sterownik ma teraz wersję ' + d.fw + '. Na czas aktualizacji grzałka jest wyłączona, a sterownik uruchomi się ponownie. Jeśli nowy program nie zadziała, sterownik wróci do poprzedniego.',
+    again ? 'Wgraj' : 'Aktualizuj', 'pri').then(function(ok){
+    if (!ok) return;
+    fwMsg('Przygotowuję plik…');
+    xhrLoad('fw/wedzarnia.bin', 'arraybuffer').then(function(buf){
+      if (!buf || buf.byteLength !== FW.size){ fwMsg('Plik programu w aplikacji jest niekompletny – zainstaluj aplikację ponownie.'); return; }
+      fwSend(new Blob([buf], {type: 'application/octet-stream'}), 'wedzarnia.bin', FW.size, FW.md5, FW.v);
+    }, function(){ fwMsg('Nie mogę odczytać pliku programu z aplikacji.'); });
+  });
+};
+$('#btnFwFile').onclick = function(){ $('#fwFile').value = ''; $('#fwFile').click(); };
+$('#fwFile').onchange = function(){
+  var f = this.files && this.files[0]; if (!f) return;
+  if (!/\.bin$/i.test(f.name) || f.size < 100000 || f.size > 1310720){ fwMsg('To nie wygląda na program sterownika (' + f.name + ', ' + Math.round(f.size / 1024) + ' kB). Wybierz plik wedzarnia.bin.'); return; }
+  confirmBox('Wgrać plik ' + f.name + '?', 'Rozmiar ' + Math.round(f.size / 1024) + ' kB. Sterownik sprawdzi plik przed uruchomieniem; jeśli nowy program nie zadziała, wróci do poprzedniego.', 'Wgraj', 'pri').then(function(ok){
+    if (ok) fwSend(f, f.name, f.size, null, null);
+  });
+};
+
 /* ---------- ustawienia ---------- */
 function segSet(id, v){ $$('#' + id + ' button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v') === String(v)); }); }
 function segBind(id, fn){ $('#' + id).addEventListener('click', function(e){ var b = e.target.closest('button'); if (b){ fn(b.getAttribute('data-v')); } }); }
@@ -929,6 +1042,7 @@ function openSettings(){
   $('#connInfo').textContent = S.active ? ('połączono: ' + S.active + (d && d.wifi ? ' · ' + (d.wifi.sta ? 'WiFi „' + d.wifi.ssid + '” ' + d.wifi.rssi + ' dBm' : 'sieć Wedzarnia-ESP32') : '')) : 'brak połączenia';
   if (d){ segSet('segEnd', d.end); segSet('segHyst', d.k.hyst); segSet('segMax', d.maxMin); segSet('segKmax', d.k.max); }
   segSet('segTheme', S.theme); segSet('segSound', S.sound);
+  renderFw();
   var hasA = !!A;
   $$('[data-android]').forEach(function(r){ r.hidden = !hasA; });
   if (hasA){ try{ segSet('segFull', A.getFullscreen() ? 1 : 0); segSet('segKeep', A.getKeepOn() ? 1 : 0); }catch(e){} }

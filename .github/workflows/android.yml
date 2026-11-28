@@ -27,6 +27,35 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Pamięć podręczna arduino-cli i pakietu ESP32
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/arduino-bin
+          key: arduino-esp32-2.0.9-v1
+
+      - name: Zbuduj program ESP32 (dołączany do aplikacji)
+        env:
+          ESP32_INDEX: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+        run: |
+          mkdir -p ~/arduino-bin
+          [ -x ~/arduino-bin/arduino-cli ] || curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=~/arduino-bin sh
+          export PATH=~/arduino-bin:$PATH
+          arduino-cli core update-index --additional-urls "$ESP32_INDEX"
+          arduino-cli core install esp32:esp32@2.0.9 --additional-urls "$ESP32_INDEX"
+          arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir fwbuild esp32/wedzarnia
+          cp fwbuild/wedzarnia.ino.bin wedzarnia.bin
+          V=$(grep -oP '#define FW_VERSION "\K[^"]+' esp32/wedzarnia/wedzarnia.ino)
+          M=$(md5sum wedzarnia.bin | cut -d' ' -f1)
+          S=$(stat -c%s wedzarnia.bin)
+          mkdir -p android/app/src/main/assets/fw
+          cp wedzarnia.bin android/app/src/main/assets/fw/wedzarnia.bin
+          printf '{"v":"%s","md5":"%s","size":%s,"date":"%s"}\n' "$V" "$M" "$S" "$(date -u +%Y-%m-%d)" > android/app/src/main/assets/fw/fw.json
+          cp android/app/src/main/assets/fw/fw.json fw.json
+          echo "FW_VERSION=$V" >> "$GITHUB_ENV"
+          cat fw.json
+
       - name: Skopiuj aplikację do APK
         run: |
           mkdir -p android/app/src/main/assets
@@ -42,7 +71,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: wedzarnia-apk
-          path: wedzarnia.apk
+          path: |
+            wedzarnia.apk
+            wedzarnia.bin
+            fw.json
 
       - name: Wystaw do pobrania (Releases)
         env:
@@ -54,3 +86,14 @@ jobs:
             --title "Wędzarnia na Androida (wersja 1.0.${{ github.run_number }})" \
             --notes "Plik APK do zainstalowania w tablecie lub telefonie z Androidem. Bezpośredni link: https://github.com/${{ github.repository }}/releases/latest/download/wedzarnia.apk" \
             --latest
+
+      - name: Wystaw program sterownika (Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete fw --yes --cleanup-tag || true
+          gh release create fw wedzarnia.bin fw.json \
+            --target "${{ github.sha }}" \
+            --title "Program sterownika ESP32 (wersja ${FW_VERSION})" \
+            --notes "Plik wedzarnia.bin do aktualizacji sterownika przez WiFi: aplikacja → Ustawienia → Program sterownika → Wybierz plik, albo strona http://<adres sterownika>/update. Ten sam program jest dołączony do aplikacji Wędzarnia." \
+            --latest=false

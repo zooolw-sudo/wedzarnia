@@ -11,8 +11,12 @@
     SSR            -> GPIO26 -> 1 kΩ -> baza BC547 (10 kΩ baza–GND), kolektor -> SSR 4−, SSR 3+ -> 5V
     akumulator     -> (opcjonalnie) B+ ogniw -> 100 kΩ -> GPIO39 (VN) -> 100 kΩ -> GND, 100 nF VN–GND
 
-  Biblioteki: tylko wbudowane w pakiet ESP32 (WiFi, WebServer, ESPmDNS, Preferences).
-  Płytka w Arduino IDE: „ESP32 Dev Module”.
+  Biblioteki: tylko wbudowane w pakiet ESP32 (WiFi, WebServer, ESPmDNS, Preferences, Update).
+  Płytka w Arduino IDE: „ESP32 Dev Module”, schemat partycji „Default 4MB with spiffs”
+  (dwa miejsca na program – potrzebne do aktualizacji przez WiFi).
+
+  Aktualizacja przez WiFi: aplikacja (Ustawienia → Program sterownika) albo strona http://<adres>/update.
+  Nowy program musi się zgłosić w sieci w ciągu 5 minut, inaczej ESP32 wraca do poprzedniego.
 
   Bezpieczeństwo:
   - grzałka działa tylko w trakcie wędzenia (START) i tylko przy poprawnym odczycie komory,
@@ -28,8 +32,12 @@
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
+#include <Update.h>
+#include <esp_ota_ops.h>
 #include <math.h>
 #include <stdarg.h>
+
+#define FW_VERSION "1.1.0"   // wersja programu – zmieniaj przy każdej zmianie programu
 
 // ================== SPRZĘT ==================
 static const uint8_t PIN_PROBE[5] = {32, 33, 34, 35, 36};  // S1..S4, K
@@ -425,7 +433,7 @@ static void sendResult(bool ok, const char *text) {
 static void buildState() {
   jl = 0;
   Probe &k = pr[KI];
-  J("{\"v\":1,\"st\":\"%s\",\"msg\":", STATE_NAME[st]); Jstr(msg);
+  J("{\"v\":1,\"fw\":\"%s\",\"st\":\"%s\",\"msg\":", FW_VERSION, STATE_NAME[st]); Jstr(msg);
   J(",\"heat\":%d,\"run\":%lu,\"up\":%lu", heater ? 1 : 0, (unsigned long)runSeconds(), (unsigned long)(millis() / 1000UL));
   J(",\"end\":%u,\"maxMin\":%u,\"ev\":%lu,\"evt\":", cfg.endMode, cfg.maxMin, (unsigned long)evNo); Jstr(evTxt);
   if (isnan(batV)) J(",\"bat\":null");
@@ -452,7 +460,8 @@ static void buildState() {
 }
 
 // ================== HTTP: API ==================
-static void handleState() { buildState(); sendJb(); }
+static void otaConfirm(const char *why);
+static void handleState() { buildState(); sendJb(); otaConfirm("aplikacja połączona"); }
 
 static void handleHistory() {
   cors();
@@ -640,6 +649,110 @@ static void handleCal() {
   sendJb();
 }
 
+// ================== AKTUALIZACJA PRZEZ WIFI (OTA) ==================
+// POST /api/ota?size=<bajty>&md5=<suma>  (multipart, pole „fw”) – nowy program trafia do wolnego
+// miejsca na program; stary zostaje, dopóki nowy nie zostanie w całości zapisany i sprawdzony.
+static bool otaPending = false;          // nowy program po aktualizacji czeka na potwierdzenie
+static uint32_t otaRestartAt = 0;        // restart po wysłaniu odpowiedzi
+static char otaErr[120] = "";
+static size_t otaGot = 0;
+
+// rdzeń ESP32 nie zatwierdza programu sam – robimy to, gdy nowy program działa (otaConfirm)
+extern "C" bool verifyRollbackLater() { return true; }
+
+static void otaCheckBoot() {
+  esp_ota_img_states_t s;
+  const esp_partition_t *run = esp_ota_get_running_partition();
+  if (run && esp_ota_get_state_partition(run, &s) == ESP_OK && s == ESP_OTA_IMG_PENDING_VERIFY) {
+    otaPending = true;
+    event("Nowy program " FW_VERSION " – czekam na potwierdzenie działania");
+  }
+}
+static void otaConfirm(const char *why) {
+  if (!otaPending) return;
+  otaPending = false;
+  esp_ota_mark_app_valid_cancel_rollback();
+  event("Aktualizacja zakończona: program " FW_VERSION " działa (%s)", why);
+}
+static void otaLoop() {
+  if (otaRestartAt && (int32_t)(millis() - otaRestartAt) > 0) { Serial.println("Restart po aktualizacji"); delay(100); ESP.restart(); }
+  if (!otaPending) return;
+  if (staOk && millis() > 120000UL) otaConfirm("WiFi połączone");            // sieć działa – aktualizacje dalej możliwe
+  else if (millis() > 300000UL && st != ST_RUN) {                            // 5 min bez sieci: wracamy do poprzedniego
+    Serial.println("Nowy program nie połączył się z siecią – powrót do poprzedniej wersji");
+    delay(100);
+    esp_ota_mark_app_invalid_rollback_and_reboot();
+  }
+}
+static void otaFail(const char *t) { if (!otaErr[0]) snprintf(otaErr, sizeof(otaErr), "%s", t); }
+static void otaUpdErr(bool atBegin) {
+  // tłumaczenie błędów biblioteki Update na zrozumiały komunikat
+  int e = Update.getError();
+  if (atBegin && (e == UPDATE_ERROR_SPACE || e == UPDATE_ERROR_SIZE || e == UPDATE_ERROR_NO_PARTITION))
+    otaFail("Brak miejsca na nowy program – wgraj raz kablem z partycjami „Default 4MB with spiffs”");
+  else if (e == UPDATE_ERROR_MD5) otaFail("Plik uszkodzony – suma kontrolna się nie zgadza");
+  else if (e == UPDATE_ERROR_MAGIC_BYTE) otaFail("To nie jest program dla ESP32 (zły plik .bin)");
+  else if (e == UPDATE_ERROR_SPACE || e == UPDATE_ERROR_SIZE) otaFail("Plik ma inny rozmiar niż zapowiedziany – stary program zostaje");
+  else { char t[110]; snprintf(t, sizeof(t), "Błąd zapisu programu (%s) – stary program zostaje", Update.errorString()); otaFail(t); }
+}
+static void otaUpload() {
+  HTTPUpload &u = server.upload();
+  feedLoopWDT();   // zapis trwa dłużej niż jeden obieg pętli – nie dajmy się zrestartować watchdogowi
+  if (u.status == UPLOAD_FILE_START) {
+    otaErr[0] = 0; otaGot = 0;
+    if (st == ST_RUN) { otaFail("Aktualizacja niedostępna w trakcie wędzenia"); return; }
+    setHeater(false);
+    size_t size = server.hasArg("size") ? (size_t)server.arg("size").toInt() : 0;
+    Serial.printf("Aktualizacja: start, %u B\n", (unsigned)size);
+    if (!Update.begin(size > 0 ? size : UPDATE_SIZE_UNKNOWN, U_FLASH)) { otaUpdErr(true); return; }
+    if (server.hasArg("md5") && server.arg("md5").length() == 32) Update.setMD5(server.arg("md5").c_str());
+  } else if (u.status == UPLOAD_FILE_WRITE) {
+    if (otaErr[0]) return;
+    if (Update.write(u.buf, u.currentSize) != u.currentSize) { otaUpdErr(false); Update.abort(); return; }
+    otaGot += u.currentSize;
+  } else if (u.status == UPLOAD_FILE_END) {
+    if (otaErr[0]) return;
+    if (!Update.end(true)) { otaUpdErr(false); return; }
+    Serial.printf("Aktualizacja: zapisano %u B\n", (unsigned)otaGot);
+  } else if (u.status == UPLOAD_FILE_ABORTED) {
+    Update.abort();
+    otaFail("Przesyłanie przerwane – stary program zostaje");
+  }
+}
+static void otaDone() {
+  if (!otaErr[0] && !Update.isFinished()) otaFail("Nie odebrano pliku programu");
+  if (otaErr[0]) {
+    event("Aktualizacja nieudana: %s", otaErr);
+    sendResult(false, otaErr);
+    return;
+  }
+  event("Aktualizacja: program zapisany (%u kB) – restart", (unsigned)(otaGot / 1024));
+  sendResult(true, "Program zapisany – sterownik uruchamia się ponownie");
+  otaRestartAt = millis() + 1000;
+}
+static void handleOtaOptions() { cors(); server.sendHeader("Access-Control-Allow-Headers", "*"); server.send(204); }
+
+static const char PAGE_UPDATE[] PROGMEM = R"HTML(<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Wędzarnia – aktualizacja</title>
+<style>body{font:16px system-ui,sans-serif;margin:0;padding:16px;background:#0d121b;color:#e7ebf2;max-width:560px}
+h1{font-size:20px}.m{color:#93a0b6;font-size:14px}button,input{font:inherit;margin:8px 0}button{padding:10px 16px;border-radius:8px;border:0;background:#f0a53a;color:#111;font-weight:700}
+progress{width:100%;height:16px}a{color:#f0a53a}</style></head><body>
+<h1>Aktualizacja programu sterownika</h1><p class="m">Program w sterowniku: <b id="v">…</b>. Wybierz plik <b>wedzarnia.bin</b> (z GitHuba albo z Arduino IDE: Szkic → Eksportuj skompilowany plik binarny).</p>
+<input type="file" id="f" accept=".bin"><br><button id="b">Wgraj</button><progress id="p" max="100" value="0" hidden></progress><p id="s" class="m"></p>
+<p class="m"><a href="/">← wróć</a></p>
+<script>
+const $=i=>document.getElementById(i);
+fetch('/api/state').then(r=>r.json()).then(d=>$('v').textContent=d.fw||'?').catch(()=>{});
+$('b').onclick=()=>{const f=$('f').files[0];if(!f){$('s').textContent='Najpierw wybierz plik .bin';return}
+const fd=new FormData();fd.append('fw',f,f.name);const x=new XMLHttpRequest();$('p').hidden=false;$('b').disabled=true;
+x.upload.onprogress=e=>{if(e.lengthComputable){$('p').value=e.loaded*100/e.total;$('s').textContent='Wysyłam… '+Math.round(e.loaded*100/e.total)+'%'}};
+x.onload=()=>{let m='';try{m=JSON.parse(x.responseText).msg}catch(e){m=x.responseText}$('s').textContent=m;
+if(x.status==200){let n=0;const t=setInterval(()=>{fetch('/api/state').then(r=>r.json()).then(d=>{clearInterval(t);$('s').textContent='Gotowe – program w sterowniku: '+d.fw;$('v').textContent=d.fw}).catch(()=>{if(++n>45){clearInterval(t);$('s').textContent='Sterownik nie odpowiada – sprawdź za chwilę'}})},2000)}else $('b').disabled=false};
+x.onerror=()=>{$('s').textContent='Błąd połączenia – stary program zostaje';$('b').disabled=false};
+x.open('POST','/api/ota?size='+f.size);x.send(fd)};
+</script></body></html>)HTML";
+static void handleUpdatePage() { server.send(200, "text/html; charset=utf-8", PAGE_UPDATE); }
+
 // ================== HTTP: STRONY ==================
 static const char PAGE_HOME[] PROGMEM = R"HTML(<!doctype html><html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Wędzarnia</title>
@@ -648,7 +761,7 @@ h1{font-size:20px;margin:0 0 12px}.g{display:grid;grid-template-columns:repeat(a
 .c{background:#151c29;border:1px solid #253044;border-radius:10px;padding:12px}.t{font-size:32px;font-weight:700}
 .m{color:#93a0b6;font-size:13px}a{color:#f0a53a}</style></head><body>
 <h1>Wędzarnia ESP32</h1><div id="s" class="m">Łączenie…</div><div class="g" id="g"></div>
-<p class="m">Pełne sterowanie: aplikacja „Wędzarnia”. <a href="/wifi">Ustawienia WiFi</a> · <a href="/api/state">JSON</a></p>
+<p class="m">Pełne sterowanie: aplikacja „Wędzarnia”. <a href="/wifi">Ustawienia WiFi</a> · <a href="/update">Aktualizacja programu</a> · <a href="/api/state">JSON</a></p>
 <script>
 const N=['S1','S2','S3','S4'];
 function f(t){return t==null?'—':t.toFixed(1)+' °C'}
@@ -803,6 +916,8 @@ void setup() {
   lastHistMs = millis();
   histPush();
   snprintf(evTxt, sizeof(evTxt), "Sterownik uruchomiony");
+  Serial.println("Program " FW_VERSION);
+  otaCheckBoot();
 
   wifiBegin();
 
@@ -814,6 +929,9 @@ void setup() {
   server.on("/api/cal", HTTP_ANY, handleCal);
   server.on("/wifi", HTTP_GET, handleWifiPage);
   server.on("/wifi", HTTP_POST, handleWifiSave);
+  server.on("/update", HTTP_GET, handleUpdatePage);
+  server.on("/api/ota", HTTP_OPTIONS, handleOtaOptions);
+  server.on("/api/ota", HTTP_POST, otaDone, otaUpload);
   server.onNotFound(handleNotFound);
   server.begin();
 
@@ -827,7 +945,7 @@ void loop() {
   server.handleClient();
 
   if (now - tRead >= 500) { tRead = now; readProbes(); }
-  if (now - tCtl >= 1000) { tCtl = now; control1s(); readBattery(); wifiLoop(); }
+  if (now - tCtl >= 1000) { tCtl = now; control1s(); readBattery(); wifiLoop(); otaLoop(); }
 
   // dioda: grzałka ON = świeci, brak WiFi = miga
   if (heater) digitalWrite(PIN_LED, HIGH);

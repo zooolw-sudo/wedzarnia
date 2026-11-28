@@ -22,6 +22,8 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -40,6 +42,8 @@ import java.net.InetAddress;
 public class MainActivity extends Activity {
 
     private WebView web;
+    private static final int REQ_FILE = 41;
+    private ValueCallback<Uri[]> fileCallback;   // wybór pliku .bin do aktualizacji sterownika
     private volatile boolean fullscreen = true;
     private volatile boolean keepOn = true;
 
@@ -98,6 +102,24 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url.startsWith("file:")) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");   // plik .bin nie ma własnego typu – pokazujemy wszystkie
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Wybierz plik programu (.bin)"), REQ_FILE);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    cb.onReceiveValue(null);
+                    return false;
+                }
                 return true;
             }
         });
@@ -377,5 +399,15 @@ public class MainActivity extends Activity {
             web = null;
         }
         super.onDestroy();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_FILE || fileCallback == null) return;
+        Uri[] res = null;
+        if (resultCode == RESULT_OK && data != null && data.getData() != null) res = new Uri[]{data.getData()};
+        fileCallback.onReceiveValue(res);
+        fileCallback = null;
     }
 }
