@@ -77,7 +77,7 @@ Zasada: rezystor ≈ połowa rezystancji sondy w 25 °C. Wtedy pomiar działa od
 
 ## Program ESP32
 
-1. Arduino IDE, pakiet płytek „esp32” (Espressif, wersja 2.0.x), płytka **ESP32 Dev Module**, Narzędzia → Partition Scheme: **Default 4MB with spiffs** (dwa miejsca na program – potrzebne do aktualizacji przez WiFi).
+1. Arduino IDE, pakiet płytek „esp32” (Espressif, wersja 2.0.x), płytka **ESP32 Dev Module**, Narzędzia → Partition Scheme: **Default 4MB with spiffs** (dwa miejsca na program – potrzebne do aktualizacji przez WiFi – i pamięć na receptury i archiwum).
 2. Otwórz `esp32/wedzarnia/wedzarnia.ino` i wgraj kablem USB. Dodatkowe biblioteki nie są potrzebne. Kablem wystarczy wgrać raz – kolejne wersje idą przez WiFi.
 3. Pierwsze uruchomienie: ESP32 tworzy sieć **Wedzarnia-ESP32** (hasło `wedzarnia`). Połącz się z nią telefonem, otwórz `192.168.4.1/wifi`, wybierz domowe WiFi i wpisz hasło.
 4. Po restarcie sterownik jest pod adresem `http://wedzarnia.local` (albo IP z routera). Aplikacja znajdzie go sama.
@@ -142,6 +142,44 @@ Strojenie przerywa przycisk STOP, awaria albo limit czasu (4 h, albo 90 min bez 
 - **Koniec:** gdy wszystkie sondy z celem dojdą (albo dowolna, do wyboru w ustawieniach). Grzałka OFF, alarm na tablecie.
 - **Zabezpieczenia:** przegrzanie komory (domyślnie 140 °C), brak odczytu komory przez 5 min, grzałka pracuje 20 min bez przerwy, a komora stoi daleko poniżej zadanej (sonda komory wypadła?), maksymalny czas (domyślnie 12 h). Zawieszony program restartuje watchdog. Bez odczytu komory grzałka jest zawsze wyłączona. Po restarcie ESP32 wędzenie nie wznawia się samo.
 
+## Programy i receptury
+
+**Start** pyta, jak wędzimy:
+
+- **Bez programu** – jak dotąd: zadana komory, cele sond, koniec gdy wszystkie (albo dowolna) sondy dojdą do celu.
+- **Receptura** – program z etapami (do 8), np. osuszanie → wędzenie → pieczenie. Każdy etap ma:
+  - temperaturę komory – stałą albo **Delta-T** (komora = najzimniejsza sonda mięsa + X °C, najwyżej podana temperatura; mniejszy ubytek masy przy parzeniu),
+  - warunek końca: **czas**, **dowolna sonda** ≥ °C, **wszystkie sondy** ≥ °C, **P70** ≥ min albo **ręcznie** (przycisk Dalej),
+  - opcję „czekaj na potwierdzenie” – po etapie sterownik trzyma temperaturę i czeka na **Dalej** (np. dołożenie zrębków).
+
+Sterownik sam przechodzi między etapami – tablet może być wyłączony, a zanik WiFi niczego nie przerywa. W programie liczą się sondy **z celem** (cel „—” = sonda tylko do podglądu). „Zakończ etap teraz” przechodzi od razu dalej. Przyciski −/+ zmieniają temperaturę bieżącego etapu.
+
+Receptury są w pamięci ESP32 (menu ☰ → Receptury): lista ostatnio używanych na górze, Edytuj, Duplikuj, Usuń, eksport i import pliku jako kopia zapasowa. Na start są trzy **przykłady** (boczek, kiełbasa, szynka Delta-T) – dopasuj je do swoich przepisów.
+
+## P70 – pasteryzacja
+
+Dla każdej sondy sterownik liczy co sekundę, ile minut „odpowiednika 70 °C” zebrał środek mięsa: sekunda w temperaturze T daje 10^((T−70)/z) s (domyślnie z = 10 °C; poniżej 50 °C nie liczymy). 70 °C przez 2 min = 2 min P70, 80 °C przez 1 min = 10 min. Na karcie sondy widać licznik i „✓” po przekroczeniu progu (domyślnie 2 min, Ustawienia → P70). P70 może kończyć etap programu.
+
+## Archiwum partii i raporty
+
+Każde wędzenie zapisuje się samo w pamięci ESP32 jako partia z numerem (np. `2026-12-02-1`): punkt co minutę ze wszystkich sond, zadana komory, praca grzałki, etapy z godzinami, zdarzenia, P70, kWh i koszt. Zapis idzie na bieżąco, więc po zaniku prądu partia zostaje (z adnotacją „przerwane – restart”). Menu ☰ → Archiwum: wyszukiwanie, wykres, tabela etapów i wyników, notatka, ocena, waga przed/po → ubytek masy, **porównanie** dwóch partii na jednym wykresie, **PDF** (systemowe „Zapisz jako PDF”) i **CSV** do Excela (Udostępnij). Pamięć (1,4 MB) mieści ok. 100–150 długich wędzeń; przy 75 % najstarsze partie usuwają się same.
+
+## Alarmy i powiadomienia
+
+Oprócz końca i awarii: sonda X °C przed celem, zmiana etapu, etap czeka na potwierdzenie, sonda wypadła z mięsa (spadek o 8 °C w minutę przy gorącej komorze) albo odłączona, komora odbiega od zadanej dłużej niż 5 min, brak połączenia ze sterownikiem. Każdy alarm włączysz/wyłączysz osobno (Ustawienia → Alarmy). **Powiadomienia w tle** (Android): w trakcie wędzenia aplikacja pokazuje stałe powiadomienie z temperaturą komory i wysyła alarmy także przy zablokowanym telefonie i zamkniętej aplikacji (tylko w sieci domowej).
+
+Szacowany czas do celu liczy model nagrzewania (temperatura mięsa dąży do temperatury komory), a przy **zastoju** (temperatura stoi w okolicy 55–78 °C – normalne dla dużych kawałków) pokazuje przedział zamiast mylącej liczby. W programie widać godzinę końca całego programu.
+
+## Energia
+
+Licznik kWh i kosztu z czasu pracy grzałki i jej mocy (Ustawienia → Energia: moc w W i cena za kWh) – na ekranie w trakcie wędzenia, w archiwum i w raporcie, plus licznik całkowity wędzarni. Dokładność zależy od podanej mocy (sprawdź watomierzem).
+
+## PIN i tryb tablicy
+
+**PIN** (Ustawienia → PIN, 4–8 cyfr) blokuje start, stop, ustawienia, kalibrację, aktualizację, WiFi, receptury i usuwanie partii – także z przeglądarki. Podgląd działa bez PIN-u. Aplikacja pamięta PIN przez 10 min albo stale na wybranym urządzeniu. 5 błędnych prób = minuta blokady. Zapomniany PIN: przytrzymaj **BOOT** 5 s (kasuje PIN i WiFi).
+
+**Tryb tablicy** (menu ☰): duże cyfry komory i sond, etap programu, bez przycisków; ekran nie gaśnie, nocą (22–6) przyciemnia się, a alarm go rozjaśnia.
+
 ## API (dla ciekawych)
 
 | Adres | Opis |
@@ -161,3 +199,10 @@ Strojenie przerywa przycisk STOP, awaria albo limit czasu (4 h, albo 90 min bez 
 | `GET /wifi` | ustawienia WiFi |
 | `POST /api/ota?size=…&md5=…` | nowy program (multipart, plik .bin), potem restart; `fw` w `/api/state` = wersja |
 | `GET /update` | aktualizacja programu z przeglądarki |
+| `POST /api/cmd?do=start&prog=…&pn=…&rec=…&t=…&tz=…&nm=…` | start programu: etapy `nazwa\|komora\|deltaT\|warunek\|wartość\|czekaj` rozdzielone `;` (warunek: 0 czas, 1 dowolna sonda, 2 wszystkie, 3 P70, 4 ręcznie); `t` czas uniksowy, `tz` strefa w min, `nm` nazwy sond `A\|B\|C\|D` |
+| `POST /api/cmd?do=next` | następny etap (potwierdzenie albo zakończenie etapu ręcznie) |
+| `GET /api/state` – nowe pola | `prog` (etapy, bieżący `i`, `wait`, `el`, początki `ss`), `p[].p70`, `p[].goal`, `en` (kWh), `al`, `pin`, `evs` (ostatnie 8 zdarzeń z typem), `batch` |
+| `POST /api/set?w=2000&pr=1.1&z=10&p70=2&near=5&dev=8` | moc grzałki, cena kWh, P70, progi alarmów; `etot=1` zeruje licznik całkowity |
+| `POST /api/set?newpin=1234` | ustaw PIN (pusty = wyłącz); zmiany wymagają `&pin=…` |
+| `GET /api/rec`, `POST /api/rec?id=X` (JSON), `/api/rec?id=X&del=1` | receptury |
+| `GET /api/batches`, `GET /api/batch?id=X[&note=1]`, `POST /api/batch?id=X&note=1`, `/api/batch?id=X&del=1` | archiwum partii (CSV), notatki |

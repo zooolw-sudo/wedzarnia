@@ -15,6 +15,10 @@ import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
+import android.content.pm.PackageManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -29,6 +33,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.net.InetAddress;
@@ -46,6 +52,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;   // wybór pliku .bin do aktualizacji sterownika
     private volatile boolean fullscreen = true;
     private volatile boolean keepOn = true;
+    private volatile boolean board = false;   // tryb tablicy: ekran nie gaśnie (bez zmiany ustawienia)
 
     private NsdManager nsd;
     private NsdManager.DiscoveryListener discovery;
@@ -216,6 +223,72 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Powiadomienia w tle: JSON z adresem i ustawieniami alarmów, pusty = wyłącz. */
+        @JavascriptInterface
+        public void monitor(final String json) {
+            if (json != null && !json.isEmpty() && Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> { try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 42); } catch (Exception ignored) { } });
+            }
+            MonitorService.control(MainActivity.this, json);
+        }
+
+        @JavascriptInterface
+        public void boardMode(final boolean on) {
+            board = on;
+            runOnUiThread(() -> applyKeepOn());
+        }
+
+        /** Jasność ekranu 0–1, wartość ujemna = jasność systemowa. */
+        @JavascriptInterface
+        public void setBrightness(final float v) {
+            runOnUiThread(() -> {
+                try {
+                    WindowManager.LayoutParams lp = getWindow().getAttributes();
+                    lp.screenBrightness = v < 0 ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.max(0.01f, Math.min(1f, v));
+                    getWindow().setAttributes(lp);
+                } catch (Exception ignored) { }
+            });
+        }
+
+        /** Alarm: wybudza ekran na chwilę. */
+        @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public void wake() {
+            try {
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "wedzarnia:alarm").acquire(10000);
+            } catch (Exception ignored) { }
+        }
+
+        /** Raport partii do PDF (systemowe „Zapisz jako PDF” albo drukarka). */
+        @JavascriptInterface
+        public void printPage(final String title) {
+            runOnUiThread(() -> {
+                try {
+                    PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                    pm.print(title, web.createPrintDocumentAdapter(title), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                } catch (Exception ignored) { }
+            });
+        }
+
+        /** Udostępnij plik tekstowy (CSV, JSON) – Dysk, poczta, komunikator. */
+        @JavascriptInterface
+        public void shareText(final String name, final String mime, final String text) {
+            runOnUiThread(() -> {
+                try {
+                    String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+                    File f = new File(ShareProvider.dir(MainActivity.this), safe);
+                    try (FileOutputStream o = new FileOutputStream(f)) { o.write(text.getBytes("UTF-8")); }
+                    Uri uri = Uri.parse("content://" + ShareProvider.AUTH + "/" + safe);
+                    Intent i = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+                            .putExtra(Intent.EXTRA_SUBJECT, safe).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    i.setClipData(ClipData.newRawUri(safe, uri));
+                    startActivity(Intent.createChooser(i, safe));
+                } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public boolean getKeepOn() { return keepOn; }
 
@@ -317,6 +390,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        MonitorService.appVisible = true;
         startDiscovery();
         if (web != null) {
             web.onResume();
@@ -328,6 +402,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         // WebView działa dalej (odpytuje ESP32 i może dać alarm), zatrzymujemy tylko wyszukiwanie
         stopDiscovery();
+        MonitorService.appVisible = false;
         super.onPause();
     }
 
@@ -340,7 +415,7 @@ public class MainActivity extends Activity {
 
     private void applyKeepOn() {
         try {
-            if (keepOn) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (keepOn || board) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } catch (Exception ignored) { }
     }

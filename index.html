@@ -266,6 +266,106 @@ button:focus{outline:none}
   .app.has-bat .clock{margin-left:0;color:var(--ink)}
   .heat-txt{font-size:1.15rem}
 }
+/* program w toku */
+.prog{display:grid;grid-gap:.45rem;gap:.45rem}
+.stgs{display:flex;flex-wrap:wrap;gap:.35rem}
+.stg{font:500 .75rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:.22rem .55rem;border-radius:999px;border:1px solid var(--glass-line);color:var(--glass-dim)}
+.stg.done{color:var(--ok);border-color:var(--ok)}
+.stg.cur{color:#1d1203;background:var(--accent);border-color:var(--accent)}
+.proginfo{margin:0;font:500 .88rem var(--f-mono);color:var(--glass-ink)}
+.progbtns{display:flex;flex-wrap:wrap;gap:.5rem}
+.btn.next{background:var(--accent);border-color:var(--accent);color:#1d1203;font-weight:700}
+.btn.next.pulse{animation:pulse 1.2s ease-in-out infinite}
+.btn.link{border:0;padding:.2rem 0;color:var(--glass-dim);text-decoration:underline;font-weight:500;font-size:.85rem}
+@keyframes pulse{50%{box-shadow:0 0 0 .4rem rgba(240,165,58,.35)}}
+.p70{color:var(--muted)} .p70.ok{color:var(--ok)}
+#cfText{white-space:pre-line}
+/* listy receptur i partii */
+.rlist,.alist{display:grid;grid-gap:.6rem;gap:.6rem;margin:.6rem 0}
+.rcard{display:grid;grid-gap:.35rem;gap:.35rem;text-align:left;padding:.8rem .9rem;border:1px solid var(--line);border-radius:12px;background:transparent}
+button.rcard:hover,.arow:hover{border-color:var(--accent)}
+.rcard b{font:700 1.05rem var(--f-body)}
+.rcard.man{border-style:dashed}
+.rcard span{color:var(--muted);font-size:.88rem}
+.rcard small{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:.3rem}
+.chips i{font-style:normal;font:500 .74rem var(--f-mono);padding:.15rem .45rem;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+.rbtns{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.2rem}
+.arow{display:flex;justify-content:space-between;align-items:center;gap:.6rem;text-align:left;padding:.6rem .8rem;border:1px solid var(--line);border-radius:10px;background:transparent}
+.arow span{display:grid;min-width:0}
+.arow small{color:var(--muted);font:500 .76rem var(--f-mono)}
+.arow .arr{text-align:right;justify-items:end}
+.bdg{font-style:normal;font:500 .7rem var(--f-mono);text-transform:uppercase;letter-spacing:.08em;padding:.12rem .45rem;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.bdg.ok{color:var(--ok);border-color:var(--ok)} .bdg.bad{color:var(--bad);border-color:var(--bad)}
+/* edytor */
+.lbl2{display:grid;grid-gap:.25rem;gap:.25rem;font:500 .8rem var(--f-mono);color:var(--muted);margin:.4rem 0}
+textarea.inp{font:400 .95rem var(--f-body);resize:vertical}
+.stage{border:1px solid var(--line);border-radius:12px;padding:.7rem;margin:.5rem 0;display:grid;grid-gap:.5rem;gap:.5rem}
+.sthead{display:flex;align-items:center;gap:.5rem}
+.sthead .inp{flex:1;min-width:0;width:auto}
+.stbtns{display:flex;gap:.3rem}
+.btn.sm{padding:.35rem .6rem;font-size:.85rem}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));grid-gap:.5rem;gap:.5rem}
+.stgrid label{display:grid;grid-gap:.2rem;gap:.2rem;font:500 .75rem var(--f-mono);color:var(--muted)}
+.stgrid .inp{width:100%}
+.chk{display:flex;align-items:center;gap:.5rem;font-size:.88rem;color:var(--muted)}
+.chk input{width:1.1rem;height:1.1rem}
+.inp.pin{font-size:1.6rem;letter-spacing:.4em;text-align:center}
+/* menu */
+.modal.sheet{place-items:start end;padding:4.2rem 1rem 1rem}
+.box.menu{width:min(22rem,100%);display:grid;padding:.5rem}
+.menu button{text-align:left;border:0;background:transparent;padding:.75rem .8rem;border-radius:10px;display:grid}
+.menu button:hover{background:var(--bg)}
+.menu small{color:var(--muted)}
+/* raport partii */
+.cwrap.bt{min-height:15rem;margin:.4rem 0}
+table.rep{width:100%}
+.rep-head h2{margin-bottom:.2rem}
+.evl{margin:.2rem 0;padding-left:1.1rem;font-size:.88rem}
+.evl b{font-family:var(--f-mono);font-weight:500;color:var(--muted)}
+.stars button{border:0;background:transparent;font-size:1.5rem;color:var(--line);padding:0 .1rem}
+.stars button.on{color:var(--accent)}
+.printonly{display:none}
+.modal.alarm.warn .box{border-color:var(--accent)}
+.modal.alarm.warn h2{color:var(--accent)}
+/* tryb tablicy */
+.board-x{position:fixed;right:.8rem;top:.8rem;z-index:15;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:1.1rem}
+.app.board{max-width:none;grid-template-areas:"ch pr";grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.app.board .top,.app.board .chartbox,.app.board .setrow .step,.app.board .main-btn,.app.board .ptg .step,.app.board #btnSkip{display:none}
+.app.board .k-temp{font-size:min(12rem,16vw)}
+.app.board .p-temp{font-size:min(5.5rem,7.5vw)}
+.app.board .probes{grid-template-columns:1fr 1fr}
+.app.board .proginfo{font-size:1.1rem}
+.app.board .stg{font-size:.95rem}
+body.dim .app{filter:brightness(.55)}
+@media (max-width:700px){ .app.board{grid-template-areas:"ch" "pr";grid-template-columns:1fr} .app.board .k-temp{font-size:7rem} .app.board .p-temp{font-size:3.4rem} }
+/* druk raportu (PDF) */
+@media print{
+  body.printing .app,body.printing .modal:not(#mBatch),body.printing .noprint,body.printing .toast,body.printing .board-x{display:none!important}
+  body.printing{background:#fff;color:#000}
+  body.printing #mBatch{position:static;background:none;padding:0;display:block}
+  body.printing #mBatch .box{border:0;max-height:none;overflow:visible;width:100%;padding:0;background:#fff;color:#000}
+  body.printing .printonly{display:block}
+  body.printing .cwrap.bt{height:9cm}
+}
+/* poprawki układu */
+.runrow{grid-template-columns:auto minmax(0,1fr)}
+.runrow .lbl{text-align:right;line-height:1.35}
+.stage{min-width:0}
+.sthead .inp{flex:1 1 0;width:0}
+.stgrid label{min-width:0}
+.stgrid .inp{min-width:0;width:100%}
+.app.board .setrow{grid-template-columns:auto minmax(0,1fr)}
+.app.board .ptg{grid-template-columns:auto}
+@media (max-width:520px){ .brand{display:none} .clock{margin-left:0;color:var(--ink)} }
+@media (orientation:landscape) and (min-width:900px){
+  .chamber{overflow-y:auto}
+  .app.has-prog .k-temp{font-size:4.6rem}
+  .app.has-prog .main-btn{height:3.4rem;font-size:1.6rem}
+  .app.has-prog .chamber{grid-gap:.5rem;gap:.5rem}
+  .app.has-prog .prog{margin-top:.4rem;padding:.55rem .8rem;grid-gap:.35rem;gap:.35rem}
+}
+.prog{background:var(--glass);border-radius:12px;padding:.7rem .9rem;box-shadow:inset 0 0 0 1px var(--glass-line);margin-top:.6rem}
 </style>
 </head>
 <body>
@@ -276,6 +376,7 @@ button:focus{outline:none}
       <span class="chip state" id="stateChip" data-st="idle"><span class="t">Czeka</span></span>
       <span class="chip bat" id="bat" data-s="ok" hidden title="Akumulator"><svg viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="21" height="12" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="23" y="4.5" width="2.2" height="5" rx="1" fill="currentColor"/><rect id="batFill" x="3.2" y="3.2" width="16.6" height="7.6" rx="1.2" fill="currentColor"/></svg><span class="t num" id="batTxt">--%</span></span>
       <span class="chip conn" id="conn" data-s="wait"><span class="led"></span><span class="t">Szukam sterownika…</span></span>
+      <button class="btn-icon" id="btnMenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg></button>
       <button class="btn-icon" id="btnGear" aria-label="Ustawienia"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
     </div>
   </header>
@@ -293,6 +394,8 @@ button:focus{outline:none}
     <div>
       <div class="runrow"><span class="runtime num" id="runTime">0:00</span><span class="lbl num" id="runInfo"></span></div>
       <p class="runmsg" id="runMsg"></p>
+      <div class="prog" id="progBox" hidden><div class="stgs" id="progStages"></div><p class="proginfo num" id="progInfo"></p>
+        <div class="progbtns"><button class="btn next" id="btnNext" hidden>Dalej</button><button class="btn link" id="btnSkip">Zakończ etap teraz</button></div></div>
     </div>
     <button class="main-btn" id="btnMain" disabled>Start</button>
   </section>
@@ -328,6 +431,31 @@ button:focus{outline:none}
     <div class="row"><div>Przegrzanie komory<small>Powyżej tej temperatury grzałka wyłącza się i jest alarm</small></div>
       <div class="seg" id="segKmax"><button data-v="100">100 °C</button><button data-v="120">120 °C</button><button data-v="140">140 °C</button><button data-v="160">160 °C</button></div></div>
 
+    <h3>Alarmy i powiadomienia</h3>
+    <div class="row"><div>Sonda blisko celu<small>Krótki dźwięk, gdy do celu zostanie tyle stopni</small></div>
+      <div><div class="seg" id="segNear"><button data-v="0">wył.</button><button data-v="3">3 °C</button><button data-v="5">5 °C</button><button data-v="10">10 °C</button></div> <div class="seg" id="segAl_near"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div></div>
+    <div class="row"><div>Komora odbiega od zadanej<small>Dłużej niż 5 min o więcej niż (np. otwarte drzwi, brak drewna)</small></div>
+      <div><div class="seg" id="segDev"><button data-v="0">wył.</button><button data-v="5">5 °C</button><button data-v="8">8 °C</button><button data-v="12">12 °C</button></div> <div class="seg" id="segAl_dev"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div></div>
+    <div class="row"><div>Sonda wypadła albo odłączona<small>Nagły spadek o 8 °C w minutę przy gorącej komorze</small></div><div class="seg" id="segAl_drop"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div>
+    <div class="row"><div>Zmiana etapu programu</div><div class="seg" id="segAl_stage"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div>
+    <div class="row"><div>Etap czeka na potwierdzenie</div><div class="seg" id="segAl_wait"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div>
+    <div class="row"><div>Brak połączenia ze sterownikiem<small>Po minucie bez odpowiedzi w trakcie wędzenia</small></div><div class="seg" id="segAl_conn"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div>
+    <div class="row" id="rowBg"><div>Powiadomienia w tle<small>Alarmy także przy wygaszonym ekranie i zamkniętej aplikacji; stałe powiadomienie z temperaturą komory</small></div><div class="seg" id="segAl_bg"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div>
+
+    <h3>Energia</h3>
+    <div class="row"><div>Moc grzałki i cena prądu<small>Licznik kWh liczy czas pracy grzałki × moc</small></div>
+      <div><input class="inp" id="enW" type="number" step="50" style="width:6.5rem"> W <input class="inp" id="enPr" type="number" step="0.01" style="width:6rem"> zł/kWh <button class="btn" id="btnEnSave">Zapisz</button></div></div>
+    <div class="row"><div>Licznik całkowity<small id="enTot">—</small></div><button class="btn" id="btnEnReset">Zeruj</button></div>
+
+    <h3>P70 – pasteryzacja</h3>
+    <div class="row"><div>Wartość z i próg „bezpieczne”<small>Domyślnie z = 10 °C i 2 min (70 °C przez 2 minuty)</small></div>
+      <div>z <input class="inp" id="p7z" type="number" step="0.5" style="width:5rem"> °C, próg <input class="inp" id="p7min" type="number" step="0.5" style="width:5rem"> min <button class="btn" id="btnP7Save">Zapisz</button></div></div>
+
+    <h3>PIN</h3>
+    <div class="row one"><div>Blokada zmian<small id="pinInfo">—</small>
+      <div class="calbtns"><button class="btn pri" id="btnPinSet">Ustaw lub zmień PIN</button><button class="btn" id="btnPinOff">Wyłącz PIN</button><button class="btn" id="btnPinForget">Zapomnij na tym urządzeniu</button></div></div></div>
+    <p class="note">Podgląd działa bez PIN-u. Zapomniany PIN: przytrzymaj przycisk BOOT na sterowniku 5 s (kasuje też WiFi).</p>
+
     <h3>Nazwy sond</h3>
     <div class="names" id="names"></div>
 
@@ -361,6 +489,8 @@ button:focus{outline:none}
     <h3>Ekran i dźwięk</h3>
     <div class="row"><div>Motyw</div><div class="seg" id="segTheme"><button data-v="auto">auto</button><button data-v="dark">ciemny</button><button data-v="light">jasny</button></div></div>
     <div class="row"><div>Alarm dźwiękowy<small>Koniec wędzenia, awaria, sonda doszła do celu</small></div><div><button class="btn" id="btnTestSound">Test</button> <div class="seg" id="segSound"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div></div>
+    <div class="row"><div>Tryb tablicy<small>Duże cyfry widoczne z daleka, ekran nie gaśnie</small></div><div class="seg" id="segBoard"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div>
+    <div class="row"><div>Przyciemnianie nocą<small>W trybie tablicy 22:00–6:00; alarm rozjaśnia ekran</small></div><div class="seg" id="segDim"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div>
     <div class="row" data-android><div>Pełny ekran</div><div class="seg" id="segFull"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div>
     <div class="row" data-android><div>Ekran nie gaśnie</div><div class="seg" id="segKeep"><button data-v="1">wł.</button><button data-v="0">wył.</button></div></div>
 
@@ -423,6 +553,95 @@ button:focus{outline:none}
   </div>
 </div>
 
+<!-- menu -->
+<div class="modal sheet" id="mMenu" hidden>
+  <div class="box menu" role="menu">
+    <button data-menu="rec"><b>Receptury</b><small>programy wędzenia: etapy, temperatury, czasy</small></button>
+    <button data-menu="arch"><b>Archiwum partii</b><small>przebiegi, raporty PDF i CSV, porównanie</small></button>
+    <button data-menu="board"><b>Tryb tablicy</b><small>duże cyfry widoczne z daleka</small></button>
+    <button data-menu="set"><b>Ustawienia</b></button>
+  </div>
+</div>
+
+<!-- start -->
+<div class="modal" id="mStart" hidden>
+  <div class="box" role="dialog" aria-label="Start wędzenia">
+    <h2>Start wędzenia</h2>
+    <div class="rlist" id="stList"></div>
+    <div class="btns"><button class="btn" id="stRec">Receptury…</button><button class="btn" id="stClose">Anuluj</button></div>
+  </div>
+</div>
+
+<!-- receptury -->
+<div class="modal" id="mRec" hidden>
+  <div class="box" role="dialog" aria-label="Receptury">
+    <h2>Receptury</h2>
+    <p class="note">Receptury są zapisane w sterowniku – tablet i telefon widzą te same.</p>
+    <div class="rlist" id="recList"></div>
+    <div class="btns"><button class="btn" id="recImport">Importuj</button><button class="btn" id="recExport">Eksportuj</button><button class="btn pri" id="recNew">Nowa receptura</button><button class="btn" id="recClose">Zamknij</button></div>
+    <input type="file" id="recFile" accept=".json,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+  </div>
+</div>
+
+<!-- edytor receptury -->
+<div class="modal" id="mEdit" hidden>
+  <div class="box" role="dialog" aria-label="Edycja receptury">
+    <h2>Receptura</h2>
+    <label class="lbl2">Nazwa<input class="inp w" id="edName" maxlength="39" placeholder="np. Boczek parzony"></label>
+    <label class="lbl2">Notatka<textarea class="inp w" id="edNote" rows="2" maxlength="400" placeholder="peklowanie, zrębki, uwagi"></textarea></label>
+    <h3>Etapy</h3>
+    <div id="edStages"></div>
+    <datalist id="stPresets"><option>Osuszanie</option><option>Wędzenie</option><option>Parzenie</option><option>Pieczenie</option><option>Dymienie</option><option>Studzenie</option></datalist>
+    <button class="btn" id="edAdd">+ Dodaj etap</button>
+    <p class="note">Warunek „sonda” liczy tylko sondy z celem (cel „—” = sonda do podglądu). P70 kończy etap, gdy każda sonda z celem zbierze tyle minut pasteryzacji.</p>
+    <div class="btns"><button class="btn" id="edCancel">Anuluj</button><button class="btn pri" id="edSave">Zapisz</button></div>
+  </div>
+</div>
+
+<!-- archiwum -->
+<div class="modal" id="mArch" hidden>
+  <div class="box" role="dialog" aria-label="Archiwum partii">
+    <h2>Archiwum partii</h2>
+    <input class="inp w" id="arSearch" placeholder="Szukaj: nazwa, data, numer">
+    <div class="alist" id="arList"></div>
+    <p class="note" id="arFs"></p>
+    <div class="btns"><button class="btn" id="arClose">Zamknij</button></div>
+  </div>
+</div>
+
+<!-- partia -->
+<div class="modal" id="mBatch" hidden>
+  <div class="box report" role="dialog" aria-label="Partia">
+    <div id="btBody"></div>
+    <div class="btns noprint"><button class="btn bad" id="btDel">Usuń</button><button class="btn" id="btCmp">Porównaj…</button><button class="btn" id="btCsv">CSV</button><button class="btn" id="btPdf">PDF</button><button class="btn pri" id="btClose">Zamknij</button></div>
+  </div>
+</div>
+<div class="modal" id="mCmp" hidden>
+  <div class="box" role="dialog" style="width:min(34rem,100%)"><h2>Porównaj z…</h2><div class="alist" id="cmpList"></div><div class="btns"><button class="btn" id="cmpClose">Anuluj</button></div></div>
+</div>
+
+<!-- ostrzeżenie / potwierdzenie etapu -->
+<div class="modal alarm warn" id="mWarn" hidden>
+  <div class="box" role="alertdialog">
+    <h2 id="wnTitle"></h2>
+    <p class="big" id="wnMsg"></p>
+    <div class="btns"><button class="btn" id="wnOk">OK</button><button class="btn pri" id="wnNext" hidden>Dalej</button></div>
+  </div>
+</div>
+
+<!-- PIN -->
+<div class="modal" id="mPin" hidden>
+  <div class="box" role="dialog" style="width:min(24rem,100%)">
+    <h2>PIN</h2>
+    <p class="note" id="pinMsg"></p>
+    <input class="inp w pin" id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off">
+    <label class="chk"><input type="checkbox" id="pinMem"> zapamiętaj na tym urządzeniu</label>
+    <div class="btns"><button class="btn" id="pinNo">Anuluj</button><button class="btn pri" id="pinOk">OK</button></div>
+  </div>
+</div>
+
+<button class="board-x" id="btnBoardX" hidden aria-label="Zamknij tryb tablicy">✕</button>
+
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -473,10 +692,6 @@ function fetchJ(url, ms, opt){
     if (ctl) o.signal = ctl.signal;
     fetch(url, o).then(function(r){ return r.json(); }).then(function(j){ clearTimeout(t); res(j); }, function(e){ clearTimeout(t); rej(e); });
   });
-}
-function api(path){
-  if (!S.active) return Promise.reject(new Error('brak połączenia'));
-  return fetchJ(base() + path, 5000, {method: 'POST'});
 }
 
 var toastT = null;
@@ -612,17 +827,7 @@ $('#btnMain').addEventListener('click', function(){
       if (ok) api('/api/cmd?do=stop').then(function(r){ toast(r.msg); poll(true); loadHistory(); }, function(){ toast('Brak połączenia ze sterownikiem'); });
     });
   } else if (d.st === 'idle'){
-    var cnt = d.p.filter(function(p){ return p.err === 0 && p.tg > 0; }).length;
-    var txt = 'Komora: ' + d.k.set + ' °C. ' +
-      (!cnt ? 'Żadna sonda nie ma celu – wędzenie potrwa do zatrzymania albo maks. czasu.' :
-        (cnt === 1 ? 'Koniec, gdy sonda dojdzie do celu.' :
-          (d.end ? 'Koniec, gdy dowolna z ' + cnt + ' sond dojdzie do celu.' : 'Koniec, gdy wszystkie ' + cnt + ' sondy dojdą do celu.'))) +
-      (d.mode === 1 ? ' Regulacja PID' + (d.pid && d.pid.tuned ? '' : ' (nastawy domyślne – warto wcześniej uruchomić strojenie)') + '.' : ' Grzałka włączy się, gdy komora będzie poniżej zadanej.');
-    confirmBox('Rozpocząć wędzenie?', txt, 'Start', 'ok').then(function(ok){
-      if (!ok) return;
-      api('/api/cmd?do=start').then(function(r){ toast(r.msg); poll(true); setTimeout(loadHistory, 800); },
-        function(){ toast('Brak połączenia ze sterownikiem'); });
-    });
+    openStart();
   } else {
     ack();
   }
@@ -655,36 +860,6 @@ function showAlarm(d, withSound){
 }
 $('#alOk').onclick = ack;
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
-
-function handleEvents(d){
-  if (S.lastEv === null){
-    S.lastEv = d.ev; S.prevSt = d.st;
-    if (d.st === 'done' || d.st === 'fault') showAlarm(d, false);
-    return;
-  }
-  if (d.ev !== S.lastEv){
-    if ((d.st === 'done' || d.st === 'fault') && S.prevSt !== d.st) showAlarm(d, true);
-    else if (/^Akumulator/.test(d.evt)){ toast(d.evt); chime(); }
-    else if (/osiągnęła/.test(d.evt)){ toast(d.evt.replace(/Sonda S(\d)/, function(_, n){ return S.names[n - 1]; })); chime(); }
-    S.lastEv = d.ev;
-  }
-  if (d.st !== S.prevSt && d.st !== 'done' && d.st !== 'fault'){ $('#mAlarm').hidden = true; stopAlarm(); }
-  S.prevSt = d.st;
-}
-
-/* ---------- szacowany czas dojścia ---------- */
-function etaMin(i, t, tg){
-  var H = S.hist; if (!H || !H.d || H.d.length < 6 || t == null) return null;
-  var rows = H.d.slice(-20), xs = [], ys = [];
-  rows.forEach(function(r, j){ if (r[i] != null){ xs.push(j); ys.push(r[i] / 10); } });
-  xs.push(rows.length - 1 + (Date.now() - S.histAt) / 60000 + (H.age || 0) / 60); ys.push(t);
-  if (xs.length < 6) return null;
-  var n = xs.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
-  for (var k = 0; k < n; k++){ sx += xs[k]; sy += ys[k]; sxx += xs[k] * xs[k]; sxy += xs[k] * ys[k]; }
-  var slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);   // °C na minutę
-  if (!(slope > 0.03)) return null;
-  return (tg - t) / slope;
-}
 
 /* ---------- akumulator ---------- */
 function fmtV(v){ return v.toFixed(2).replace('.', ',') + ' V'; }
@@ -749,11 +924,13 @@ function render(){
   $('#heatDuty').textContent = duty;
 
   $('#runTime').textContent = fmtDur(d.run);
-  $('#runInfo').textContent = d.st === 'run' ? 'maks. ' + Math.round(d.maxMin / 60) + ' h' : (d.st === 'idle' ? '' : 'trwało');
+  var enTxt = d.en && (d.st !== 'idle' || d.en.run > 0) ? fmtNum(d.en.run, 2) + ' kWh · ' + fmtNum(d.en.run * d.en.pr, 2) + ' zł' : '';
+  $('#runInfo').textContent = d.st === 'run' ? 'maks. ' + Math.round(d.maxMin / 60) + ' h' + (enTxt ? ' · ' + enTxt : '') : (d.st === 'idle' ? '' : 'trwało' + (enTxt ? ' · ' + enTxt : ''));
   var rm = d.msg;
   if (d.st === 'run'){
     if (k.err) rm = 'Brak odczytu komory – grzałka wyłączona (' + d.k.bad + ' s)';
     else if (d.tune) rm = 'Strojenie PID: ' + (d.tune.ph ? 'wahania ' + Math.min(d.tune.n + 1, d.tune.need) + ' z ' + d.tune.need : 'nagrzewam do ' + Math.round(k.set) + ' °C') + ' · ' + d.tune.min + ' min · nie otwieraj drzwi';
+    else if (d.prog){ var pe = progEta(d); rm = d.prog.nm + (d.prog.wait ? ' · czeka na potwierdzenie' : (pe != null ? ' · koniec programu ok. ' + fmtClock(Date.now() + pe * 60000) : '')) + (d.mode === 1 ? ' · PID' : ''); }
     else if (d.mode === 1) rm = 'Utrzymuję ' + Math.round(k.set) + ' °C (PID) · koniec: ' + (d.end ? 'dowolna sonda' : 'wszystkie sondy');
     else rm = 'Utrzymuję ' + Math.round(k.set) + ' °C ±' + (k.hyst / 2).toString().replace('.', ',') + ' · koniec: ' + (d.end ? 'dowolna sonda' : 'wszystkie sondy');
   } else if (d.st === 'idle' && !rm){
@@ -767,6 +944,7 @@ function render(){
   mb.disabled = stale || (d.st === 'idle' && !!k.err);
 
   // sondy mięsa
+  var inProg = !!(d.prog && d.st === 'run'), stg = inProg ? d.prog.st[d.prog.i] : null, p7min = d.p70 ? d.p70.min : 2;
   d.p.forEach(function(p, i){
     var el = $('#p' + i), key = 't' + (i + 1), tg = shownVal(key), na = p.err !== 0;
     el.classList.toggle('na', na);
@@ -776,24 +954,31 @@ function render(){
     if (na) tagTxt = ERR_TXT[p.err];
     else if (p.hit) { tagTxt = 'Cel osiągnięty'; tagCls += ' hit'; }
     else if (!(tg > 0)) { tagTxt = 'podgląd'; tagCls += ' off'; }
+    else if (inProg) tagTxt = 'w programie';
     else if (d.st === 'run' && p.req) tagTxt = 'czekam';
     tag.textContent = tagTxt; tag.className = tagCls;
     el.querySelector('.p-temp').innerHTML = na ? '--' : fmtT(p.t) + '<sup>°C</sup>';
     var sv = el.querySelector('.setval');
-    sv.textContent = tg == null ? '--' : (tg > 0 ? Math.round(tg) + ' °C' : '—');
+    sv.textContent = tg == null ? '--' : (tg > 0 ? (inProg ? (p.goal > 0 ? Math.round(p.goal) + ' °C' : (stg.e === 3 ? 'P70' : '✓')) : Math.round(tg) + ' °C') : '—');
     sv.classList.toggle('pending', !!(S.pend[key] && S.pend[key].until > Date.now()));
     var pct = 0;
-    if (!na && tg > 0){ var from = 20; pct = Math.max(0, Math.min(100, (p.t - from) / (tg - from) * 100)); }
+    var goal = inProg ? p.goal : tg;
+    if (!na && goal > 0){ var from = 20; pct = Math.max(0, Math.min(100, (p.t - from) / (goal - from) * 100)); }
+    else if (!na && inProg && tg > 0 && stg.e === 3) pct = Math.min(100, p.p70 / stg.v * 100);
     el.querySelector('.pbar i').style.width = pct + '%';
     var eta = '';
-    if (!na && tg > 0 && !p.hit){
-      var e = d.st === 'run' ? etaMin(i, p.t, tg) : null;
-      eta = '<span>do celu ' + fmtT(Math.max(0, tg - p.t)) + '°</span>' + (e != null ? '<span>' + fmtEta(e) + '</span>' : '');
-    } else if (p.hit) eta = '<span>cel ' + Math.round(tg) + ' °C ✓</span>';
-    else if (!na) eta = '<span>bez celu</span>';
+    if (!na && goal > 0 && !(p.hit && !inProg) && p.t < goal){
+      var e = d.st === 'run' ? etaInfo(i, p.t, goal) : null;
+      eta = '<span>do celu ' + fmtT(Math.max(0, goal - p.t)) + '°</span>' +
+        (e ? (e.stall ? '<span title="Temperatura stoi – parowanie z powierzchni mięsa; mija samo">zastój · ' + fmtEta(e.lo).replace('ok. ', '') + '–' + fmtEta(e.hi).replace('ok. ', '') + '</span>' : '<span>' + fmtEta(e.eta) + '</span>') : '');
+    } else if (p.hit && !inProg) eta = '<span>cel ' + Math.round(tg) + ' °C ✓</span>';
+    else if (!na && !(tg > 0)) eta = '<span>bez celu</span>';
+    if (!na && (p.p70 > 0.05 || (inProg && stg.e === 3 && tg > 0))) eta += '<span class="p70' + (p.p70 >= p7min ? ' ok' : '') + '">P70 ' + fmtNum(p.p70, p.p70 < 10 ? 1 : 0) + (p.p70 >= p7min ? ' min ✓' : '/' + fmtNum(p7min) + ' min') + '</span>';
     el.querySelector('.peta').innerHTML = eta;
   });
   $$('.lgn').forEach(function(b, i){ b.textContent = S.names[i]; });
+  renderProg(d);
+  if (!$('#mSettings').hidden) syncNewSettings();
   drawChartSoon();
 }
 
@@ -830,7 +1015,8 @@ function drawChart(){
   var t1 = pts[pts.length - 1].t, t0 = Math.min(pts[0].t, t1 - 30 * 60000);
   var mn = 1e9, mx = -1e9;
   pts.forEach(function(p){ p.v.forEach(function(x){ if (x != null){ if (x < mn) mn = x; if (x > mx) mx = x; } }); });
-  if (d){ if (d.k.set > mx) mx = d.k.set; d.p.forEach(function(p){ if (p.err === 0 && p.tg > mx) mx = p.tg; }); }
+  var inPg = !!(d && d.prog && d.st === 'run'), goalOf = function(p){ return inPg ? p.goal : p.tg; };
+  if (d){ if (d.k.set > mx) mx = d.k.set; d.p.forEach(function(p){ if (p.err === 0 && goalOf(p) > mx) mx = goalOf(p); }); }
   if (mn > mx){ mn = 0; mx = 100; }
   var y0 = Math.floor((mn - 5) / 10) * 10, y1 = Math.ceil((mx + 5) / 10) * 10;
   if (y1 - y0 < 30) y1 = y0 + 30;
@@ -854,6 +1040,13 @@ function drawChart(){
     c.beginPath(); c.moveTo(Math.round(xx) + .5, h - B); c.lineTo(Math.round(xx) + .5, h - B + rem * .2); c.stroke();
   }
 
+  // granice etapów programu
+  if (d && d.prog && d.prog.ss){
+    c.save(); c.setLineDash([rem * .25, rem * .3]); c.strokeStyle = colMuted; c.fillStyle = colMuted; c.textAlign = 'left'; c.textBaseline = 'top';
+    d.prog.ss.forEach(function(sec, i){ var tx = Date.now() - (d.run - sec) * 1000; if (tx < t0) return; var xx = Math.round(X(tx)) + .5;
+      if (i){ c.beginPath(); c.moveTo(xx, T); c.lineTo(xx, h - B); c.stroke(); } c.fillText(d.prog.st[i].nm, xx + 3, T + 2); });
+    c.restore();
+  }
   // praca grzałki (paski u dołu)
   var hb = (h - T - B) * .12;
   c.fillStyle = 'rgba(240,165,58,.35)';
@@ -863,7 +1056,7 @@ function drawChart(){
   c.setLineDash([rem * .4, rem * .35]); c.lineWidth = 1.2;
   if (d){
     c.strokeStyle = colK; c.globalAlpha = .7; c.beginPath(); c.moveTo(L, Y(d.k.set)); c.lineTo(w - R, Y(d.k.set)); c.stroke();
-    d.p.forEach(function(p, i){ if (p.err === 0 && p.tg > 0){ c.strokeStyle = cols[i]; c.globalAlpha = .45; c.beginPath(); c.moveTo(L, Y(p.tg)); c.lineTo(w - R, Y(p.tg)); c.stroke(); } });
+    d.p.forEach(function(p, i){ var g = goalOf(p); if (p.err === 0 && p.tg > 0 && g > 0){ c.strokeStyle = cols[i]; c.globalAlpha = .45; c.beginPath(); c.moveTo(L, Y(g)); c.lineTo(w - R, Y(g)); c.stroke(); } });
     c.globalAlpha = 1;
   }
   c.setLineDash([]);
@@ -897,6 +1090,7 @@ function onData(d, host){
   if (first) loadHistory();
   fwHint(d);
   handleEvents(d);
+  syncMonitor();
   render();
 }
 function poll(force){
@@ -986,12 +1180,13 @@ function renderFw(){
 function fwMsg(t){ $('#fwMsg').textContent = t; }
 function fwEnd(t){ S.ota = false; $('#fwProg').hidden = true; fwMsg(t); renderFw(); poll(true); }
 function fwSend(blob, name, size, md5, target){
+  if (S.d && S.d.pin && !pinQ()){ askPin().then(function(){ fwSend(blob, name, size, md5, target); }, function(){ toast('Aktualizacja wymaga PIN-u'); }); return; }
   var host = S.active; if (!host) return;
   S.ota = true; renderFw();
   var pr = $('#fwProg'); pr.hidden = false; pr.value = 0; fwMsg('Wysyłam program… 0%');
   var fd = new FormData(); fd.append('fw', blob, name);
   var x = new XMLHttpRequest();
-  x.open('POST', 'http://' + host + '/api/ota?size=' + size + (md5 ? '&md5=' + md5 : ''));
+  x.open('POST', 'http://' + host + withPin('/api/ota?size=' + size + (md5 ? '&md5=' + md5 : '')));
   x.timeout = 180000;
   x.upload.onprogress = function(e){
     if (!e.lengthComputable) return;
@@ -1065,6 +1260,7 @@ function openSettings(){
   $('#names').innerHTML = nh;
   $('#calMsg').textContent = '';
   $('#batMsg').textContent = ''; renderBat(d ? d.bat : null);
+  syncNewSettings();
   $('#mSettings').hidden = false;
   loadCal(); clearInterval(calTimer); calTimer = setInterval(loadCal, 2000);
 }
@@ -1237,9 +1433,715 @@ $('#btnCalReset').onclick = function(){
 };
 
 /* zamykanie okien kliknięciem w tło */
-['mSettings', 'mPicker', 'mCal'].forEach(function(id){
+['mSettings', 'mPicker', 'mCal', 'mStart', 'mRec', 'mArch', 'mCmp'].forEach(function(id){
   $('#' + id).addEventListener('click', function(e){ if (e.target.id === id){ if (id === 'mSettings') closeSettings(); else if (id === 'mCal') closeCal(); else this.hidden = true; } });
 });
+
+/* ======================= PROGRAMY, RECEPTURY, ARCHIWUM, ALARMY, PIN, TABLICA ======================= */
+var END_TXT = ['czas', 'dowolna sonda', 'wszystkie sondy', 'P70', 'ręcznie (Dalej)'];
+var STAGE_PRESETS = ['Osuszanie', 'Wędzenie', 'Parzenie', 'Pieczenie', 'Dymienie', 'Studzenie'];
+function fmtNum(x, d){ return String(+(+x).toFixed(d == null ? 1 : d)).replace('.', ','); }
+function fmtMin(m){ m = Math.round(m); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
+function fmtClock(ms){ var t = new Date(ms); return t.getHours() + ':' + ('0' + t.getMinutes()).slice(-2); }
+function stageCond(s){
+  if (s.e === 0) return fmtMin(s.v);
+  if (s.e === 1) return 'dowolna sonda ' + Math.round(s.v) + ' °C';
+  if (s.e === 2) return 'sondy ' + Math.round(s.v) + ' °C';
+  if (s.e === 3) return 'P70 ' + fmtNum(s.v) + ' min';
+  return 'do potwierdzenia';
+}
+function stageTemp(s){ return s.dt > 0 ? 'Δ+' + Math.round(s.dt) + ' °C (maks. ' + Math.round(s.k) + ')' : Math.round(s.k) + ' °C'; }
+function progToSrc(st){
+  return st.map(function(s){ return [String(s.nm || 'Etap').replace(/[|;]/g, ' ').slice(0, 23), Math.round(s.k), Math.round(s.dt || 0), s.e, s.v, s.w ? 1 : 0].join('|'); }).join(';');
+}
+function probeNames(tx){ return String(tx || '').replace(/Sonda S(\d)/g, function(_, n){ return S.names[n - 1] || ('Sonda ' + n); }); }
+
+/* ---------- PIN ---------- */
+S.pinMem = load('pinMem', 0);
+S.pin = S.pinMem ? load('pin', '') : '';
+S.pinUntil = 0;
+function pinQ(){ return S.pin && (S.pinMem || Date.now() < S.pinUntil) ? 'pin=' + encodeURIComponent(S.pin) : ''; }
+function withPin(path){ var q = pinQ(); return q ? path + (path.indexOf('?') < 0 ? '?' : '&') + q : path; }
+var pinWait = null;
+function askPin(msg){
+  if (pinWait) return pinWait;
+  pinWait = new Promise(function(res, rej){
+    $('#pinMsg').textContent = msg && msg !== 'Podaj PIN' ? msg + ' – spróbuj jeszcze raz' : 'Ta zmiana wymaga PIN-u sterownika';
+    $('#pinIn').value = ''; $('#pinMem').checked = !!S.pinMem; $('#mPin').hidden = false;
+    setTimeout(function(){ try{ $('#pinIn').focus(); }catch(e){} }, 60);
+    function done(ok){
+      $('#mPin').hidden = true; $('#pinOk').onclick = $('#pinNo').onclick = null; pinWait = null;
+      if (!ok){ rej(new Error('pin')); return; }
+      S.pin = $('#pinIn').value.trim(); S.pinMem = $('#pinMem').checked ? 1 : 0; S.pinUntil = Date.now() + 10 * 60000;
+      save('pinMem', S.pinMem); save('pin', S.pinMem ? S.pin : ''); res();
+    }
+    $('#pinOk').onclick = function(){ done(true); };
+    $('#pinNo').onclick = function(){ done(false); };
+  });
+  return pinWait;
+}
+$('#pinIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('#pinOk').click(); });
+function pinRetry(j, again){
+  if (j && j.pin === 1 && j.ok === 0){
+    if (/odczekaj/.test(j.msg)){ toast(j.msg); return new Promise(function(){}); }
+    return askPin(j.msg).then(again, function(){ toast('Bez PIN-u nie da się tego zmienić'); return new Promise(function(){}); });
+  }
+  return j;
+}
+function api(path, tries){
+  if (!S.active) return Promise.reject(new Error('brak połączenia'));
+  return fetchJ(base() + withPin(path), 6000, {method: 'POST'}).then(function(j){
+    return (tries || 0) < 3 ? pinRetry(j, function(){ return api(path, (tries || 0) + 1); }) : j;
+  });
+}
+function apiPost(path, body, tries){
+  if (!S.active) return Promise.reject(new Error('brak połączenia'));
+  return fetchJ(base() + withPin(path), 8000, {method: 'POST', body: body, headers: {'Content-Type': 'text/plain'}}).then(function(j){
+    return (tries || 0) < 3 ? pinRetry(j, function(){ return apiPost(path, body, (tries || 0) + 1); }) : j;
+  });
+}
+function getText(url, ms){
+  return new Promise(function(res, rej){
+    var x = new XMLHttpRequest(); x.open('GET', url); x.timeout = ms || 8000;
+    x.onload = function(){ if (x.status === 200) res(x.responseText); else rej(new Error('http ' + x.status)); };
+    x.onerror = x.ontimeout = function(){ rej(new Error('net')); };
+    x.send();
+  });
+}
+
+/* ---------- start: bez programu albo z receptury ---------- */
+var REC = {order: [], list: [], ok: false};
+function loadRec(){
+  return fetchJ(base() + '/api/rec', 8000).then(function(r){
+    REC.list = (r.list || []).filter(function(x){ return x && x.id && x.st; });
+    REC.order = String(r.order || '').split(',').filter(Boolean);
+    REC.list.sort(function(a, b){ var ia = REC.order.indexOf(a.id), ib = REC.order.indexOf(b.id); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
+    REC.ok = true;
+    return REC;
+  });
+}
+function manualSummary(d){
+  var cnt = d.p.filter(function(p){ return p.err === 0 && p.tg > 0; }).length;
+  return 'Komora ' + Math.round(d.kset != null ? d.kset : d.k.set) + ' °C. ' +
+    (!cnt ? 'Żadna sonda nie ma celu – wędzenie potrwa do zatrzymania albo maks. czasu.' :
+      (cnt === 1 ? 'Koniec, gdy sonda dojdzie do celu.' :
+        (d.end ? 'Koniec, gdy dowolna z ' + cnt + ' sond dojdzie do celu.' : 'Koniec, gdy wszystkie ' + cnt + ' sondy dojdą do celu.')));
+}
+function recChips(r){
+  return r.st.map(function(s){ return '<i>' + esc(s.nm) + ' <b>' + esc(stageTemp(s)) + '</b> · ' + esc(stageCond(s)) + (s.w ? ' · czeka' : '') + '</i>'; }).join('');
+}
+function openStart(){
+  if (!S.d) return;
+  $('#mStart').hidden = false;
+  renderStart();
+  loadRec().then(renderStart, function(){ toast('Nie udało się wczytać receptur'); });
+}
+function renderStart(){
+  var d = S.d; if (!d) return;
+  var h = '<button class="rcard man" data-start=""><b>Bez programu</b><span>' + esc(manualSummary(d)) + '</span></button>';
+  if (!REC.ok) h += '<p class="note">Wczytuję receptury…</p>';
+  else if (!REC.list.length) h += '<p class="note">Nie masz jeszcze receptur – dodasz je w menu „Receptury”.</p>';
+  REC.list.forEach(function(r){ h += '<button class="rcard" data-start="' + esc(r.id) + '"><b>' + esc(r.nm) + '</b><span class="chips">' + recChips(r) + '</span></button>'; });
+  $('#stList').innerHTML = h;
+}
+function startQ(){ return 't=' + Math.floor(Date.now() / 1000) + '&tz=' + (-new Date().getTimezoneOffset()) + '&nm=' + encodeURIComponent(S.names.join('|')); }
+function doStart(extra){
+  $('#mStart').hidden = true;
+  api('/api/cmd?do=start&' + startQ() + (extra || '')).then(function(r){ toast(r.msg); poll(true); setTimeout(loadHistory, 800); },
+    function(){ toast('Brak połączenia ze sterownikiem'); });
+}
+function regTxt(d){ return d.mode === 1 ? 'Regulacja PID' + (d.pid && d.pid.tuned ? '.' : ' (nastawy domyślne – warto wcześniej uruchomić strojenie).') : 'Regulacja histerezą.'; }
+function startManual(){
+  var d = S.d;
+  confirmBox('Rozpocząć wędzenie?', manualSummary(d) + ' ' + regTxt(d), 'Start', 'ok').then(function(ok){ if (ok) doStart(''); });
+}
+function progWarnings(st){
+  var d = S.d, w = [];
+  var useP = d.p.filter(function(p){ return p.err === 0 && p.tg > 0; }).length;
+  var needP = st.filter(function(s){ return s.e >= 1 && s.e <= 3; });
+  if (needP.length && !useP) w.push('Etap „' + needP[0].nm + '” kończy się według sondy, a żadna podłączona sonda nie bierze udziału (sonda z celem „—” to tylko podgląd).');
+  var tsum = 0; st.forEach(function(s){ if (s.e === 0) tsum += +s.v; });
+  if (tsum > d.maxMin) w.push('Etapy czasowe trwają ' + fmtMin(tsum) + ', a maksymalny czas wędzenia to ' + fmtMin(d.maxMin) + ' – zmień go w Ustawieniach, inaczej grzałka wyłączy się wcześniej.');
+  st.forEach(function(s){ if (s.k > d.k.max - 5) w.push('Etap „' + s.nm + '”: ' + Math.round(s.k) + ' °C to za blisko progu przegrzania (' + d.k.max + ' °C) – zostanie obniżona.'); });
+  return w;
+}
+function startRec(r){
+  var lines = r.st.map(function(s, i){ return (i + 1) + '. ' + s.nm + ' – ' + stageTemp(s) + ', ' + stageCond(s) + (s.w ? ', potem czekaj na potwierdzenie' : ''); });
+  var w = progWarnings(r.st);
+  confirmBox('Start: ' + r.nm, lines.join('\n') + '\n' + regTxt(S.d) + (w.length ? '\n\n⚠ ' + w.join('\n⚠ ') : ''), 'Start', 'ok').then(function(ok){
+    if (ok) doStart('&prog=' + encodeURIComponent(progToSrc(r.st)) + '&pn=' + encodeURIComponent(r.nm) + '&rec=' + encodeURIComponent(r.id));
+  });
+}
+$('#stList').addEventListener('click', function(e){
+  var b = e.target.closest('[data-start]'); if (!b) return;
+  var id = b.getAttribute('data-start');
+  if (!id){ $('#mStart').hidden = true; startManual(); return; }
+  var r = REC.list.filter(function(x){ return x.id === id; })[0];
+  if (r){ $('#mStart').hidden = true; startRec(r); }
+});
+$('#stClose').onclick = function(){ $('#mStart').hidden = true; };
+$('#stRec').onclick = function(){ $('#mStart').hidden = true; openRec(); };
+
+/* ---------- program w toku ---------- */
+function renderProg(d){
+  var box = $('#progBox'), pg = d.prog;
+  box.hidden = !(pg && d.st === 'run');
+  $('#app').classList.toggle('has-prog', !box.hidden);
+  if (box.hidden) return;
+  var h = '';
+  pg.st.forEach(function(s, i){ h += '<span class="stg' + (i < pg.i ? ' done' : (i === pg.i ? ' cur' : '')) + '">' + (i < pg.i ? '✓ ' : '') + esc(s.nm) + '</span>'; });
+  $('#progStages').innerHTML = h;
+  var s = pg.st[pg.i], info = 'Etap ' + (pg.i + 1) + '/' + pg.n + ' · ' + stageTemp(s) + ' · ';
+  if (pg.wait) info += 'zakończony – czeka na potwierdzenie';
+  else if (pg.np) info += 'czeka na sondę mięsa z celem';
+  else if (s.e === 0) info += 'zostało ' + fmtDur(Math.max(0, s.v * 60 - pg.el));
+  else if (s.e === 3) info += 'do P70 ' + fmtNum(s.v) + ' min';
+  else if (s.e === 4) info += 'do potwierdzenia';
+  else info += stageCond(s);
+  $('#progInfo').textContent = info;
+  var next = pg.st[pg.i + 1], nb = $('#btnNext');
+  nb.hidden = !(pg.wait || s.e === 4 || pg.np);
+  nb.textContent = next ? 'Dalej: ' + next.nm : 'Zakończ program';
+  nb.classList.toggle('pulse', !!pg.wait);
+  $('#btnSkip').hidden = !nb.hidden;
+}
+function nextStage(){
+  api('/api/cmd?do=next').then(function(r){ toast(r.msg); poll(true); }, function(){ toast('Brak połączenia ze sterownikiem'); });
+}
+$('#btnNext').onclick = function(){ closeWarn(); nextStage(); };
+$('#btnSkip').onclick = function(){
+  var pg = S.d && S.d.prog; if (!pg) return;
+  var s = pg.st[pg.i], next = pg.st[pg.i + 1];
+  confirmBox('Zakończyć etap „' + s.nm + '” teraz?', next ? 'Sterownik przejdzie od razu do etapu „' + next.nm + '” (' + stageTemp(next) + ').' : 'To ostatni etap – program się zakończy, a grzałka wyłączy.', next ? 'Następny etap' : 'Zakończ', 'pri').then(function(ok){ if (ok) nextStage(); });
+};
+
+/* ---------- szacowany czas: model nagrzewania i zastój ---------- */
+// wiersze historii: [S1..S4,K] ×10 co minutę; zwraca {eta: min|null, stall: bool, lo, hi}
+function etaModel(rows, i, t, tg, kset, dt){
+  if (t == null || !(tg > t)) return null;
+  var r = rows.slice(-20).filter(function(x){ return x[i] != null && x[4] != null; });
+  if (r.length < 8) return null;
+  var n = r.length, sx = 0, sy = 0, sxx = 0, sxy = 0, kAvg = 0;
+  r.forEach(function(x, j){ var y = x[i] / 10; sx += j; sy += y; sxx += j * j; sxy += j * y; kAvg += x[4] / 10; });
+  var slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);   // °C/min
+  kAvg /= n;
+  var tAvg = sy / n;
+  var rate15 = (r[n - 1][i] - r[Math.max(0, n - 16)][i]) / 10;   // zmiana w ostatnich 15 min
+  var stall = t >= 55 && t <= 78 && rate15 < 0.5 && kset > t + 8 && tg - t > 1;
+  // stała czasowa nagrzewania τ z prawa Newtona: dT/dt = (Tk − T) / τ
+  var tau = (kAvg - tAvg) > 2 && slope > 0.005 ? (kAvg - tAvg) / slope : null;
+  var eta = null;
+  if (tau){
+    if (dt > 0) eta = (tg - t) * tau / dt;
+    else if (kset - tg > 0.5) eta = tau * Math.log((kset - t) / (kset - tg));
+    else eta = slope > 0.02 ? (tg - t) / slope : null;
+  } else if (slope > 0.03) eta = (tg - t) / slope;
+  if (stall) return {eta: null, stall: true, lo: eta != null ? eta : 60, hi: (eta != null ? eta : 60) + 120, tau: tau};
+  return eta != null && eta < 48 * 60 ? {eta: eta, stall: false, tau: tau} : null;
+}
+function etaInfo(i, t, tg){
+  var H = S.hist, d = S.d; if (!H || !H.d || !d) return null;
+  var pg = d.prog, s = pg ? pg.st[pg.i] : null;
+  return etaModel(H.d, i, t, tg, d.k.set, s ? s.dt : 0);
+}
+// koniec całego programu: bieżący etap + kolejne (czas wprost, sondy z modelu nagrzewania)
+function progEta(d){
+  var pg = d.prog; if (!pg || d.st !== 'run' || pg.wait) return null;
+  var useI = []; d.p.forEach(function(p, i){ if (p.err === 0 && p.tg > 0) useI.push(i); });
+  var tau = null, tMin = null;
+  useI.forEach(function(i){ var e = etaInfo(i, d.p[i].t, 99); if (e && e.tau && (tau == null || e.tau > tau)) tau = e.tau; if (tMin == null || d.p[i].t < tMin) tMin = d.p[i].t; });
+  if (tau == null) tau = 120;
+  var total = 0, T = tMin;
+  for (var k = pg.i; k < pg.n; k++){
+    var s = pg.st[k], el = k === pg.i ? pg.el / 60 : 0, m = null;
+    if (s.e === 0) m = Math.max(0, s.v - el);
+    else if (s.e === 4) return null;
+    else if (T == null) return null;
+    else {
+      var goal = s.e === 3 ? 70 : s.v, kt = s.dt > 0 ? T + s.dt : s.k;
+      if (s.dt > 0) m = Math.max(0, goal - T) * tau / s.dt;
+      else if (kt - goal > 0.5) m = T >= goal ? 0 : tau * Math.log((kt - T) / (kt - goal));
+      else return null;
+      if (s.e === 3) m += s.v;
+      T = Math.max(T, goal);
+    }
+    if (s.e === 0 && T != null){ var kt2 = s.dt > 0 ? T + s.dt : s.k; T = kt2 - (kt2 - T) * Math.exp(-m / tau); }
+    total += m;
+  }
+  return total;
+}
+
+/* ---------- zdarzenia i alarmy ---------- */
+S.alarms = load('alarms', {near: 1, dev: 1, drop: 1, stage: 1, wait: 1, conn: 1, bg: 1});
+S.evN = null;
+var warnSound = false;
+function showWarn(title, tx, sound, nextBtn){
+  $('#wnTitle').textContent = title; $('#wnMsg').textContent = tx;
+  $('#wnNext').hidden = !nextBtn; if (nextBtn) $('#wnNext').textContent = nextBtn;
+  $('#mWarn').hidden = false;
+  if (sound){ warnSound = true; startAlarm(); }
+  wakeScreen();
+}
+function closeWarn(){ $('#mWarn').hidden = true; if (warnSound){ warnSound = false; stopAlarm(); } }
+$('#wnOk').onclick = closeWarn;
+$('#wnNext').onclick = function(){ closeWarn(); nextStage(); };
+function handleEvents(d){
+  if (S.evN === null){
+    S.evN = d.ev; S.prevSt = d.st;
+    if (d.st === 'done' || d.st === 'fault') showAlarm(d, false);
+    return;
+  }
+  (d.evs || []).forEach(function(e){
+    if (e.n <= S.evN) return;
+    var tx = probeNames(e.tx), a = S.alarms;
+    if (e.ty === 'probe' || (e.ty === 'near' && a.near) || (e.ty === 'stage' && a.stage) || e.ty === 'bat'){ toast(tx); chime(); wakeScreen(); }
+    else if (e.ty === 'wait' && a.wait){
+      var pg = d.prog, nx = pg && pg.st[pg.i + 1];
+      showWarn('Potwierdź przejście', tx, true, pg && pg.wait ? (nx ? 'Dalej: ' + nx.nm : 'Zakończ program') : null);
+    }
+    else if ((e.ty === 'drop' && a.drop) || (e.ty === 'dev' && a.dev)) showWarn(e.ty === 'drop' ? 'Sprawdź sondę' : 'Komora odbiega od zadanej', tx, true);
+  });
+  if (d.ev !== S.evN && (d.st === 'done' || d.st === 'fault') && S.prevSt !== d.st){ closeWarn(); showAlarm(d, true); wakeScreen(); }
+  S.evN = d.ev;
+  if (d.st !== S.prevSt && d.st !== 'done' && d.st !== 'fault'){ $('#mAlarm').hidden = true; stopAlarm(); }
+  S.prevSt = d.st;
+}
+// brak połączenia w trakcie wędzenia
+setInterval(function(){
+  var d = S.d;
+  if (!d || d.st !== 'run' || !S.lastOk){ S.connWarned = false; return; }
+  var lost = Date.now() - S.lastOk > 60000;
+  if (lost && !S.connWarned && S.alarms.conn){ S.connWarned = true; showWarn('Brak połączenia', 'Od minuty nie ma połączenia ze sterownikiem. Wędzenie trwa dalej w sterowniku – sprawdź WiFi.', true); }
+  if (!lost && S.connWarned){ S.connWarned = false; if (!$('#mWarn').hidden && $('#wnTitle').textContent === 'Brak połączenia') closeWarn(); }
+}, 5000);
+
+/* ---------- receptury ---------- */
+function openRec(){
+  $('#mRec').hidden = false; $('#recList').innerHTML = '<p class="note">Wczytuję…</p>';
+  loadRec().then(renderRec, function(){ $('#recList').innerHTML = '<p class="note">Brak połączenia ze sterownikiem.</p>'; });
+}
+function renderRec(){
+  var h = '';
+  if (!REC.list.length) h = '<p class="note">Brak receptur. Dodaj pierwszą przyciskiem „Nowa receptura”.</p>';
+  REC.list.forEach(function(r){
+    h += '<div class="rcard st"><b>' + esc(r.nm) + '</b><span class="chips">' + recChips(r) + '</span>' + (r.note ? '<small>' + esc(r.note) + '</small>' : '') +
+      '<div class="rbtns"><button class="btn ok" data-ra="start" data-id="' + esc(r.id) + '">Start</button><button class="btn" data-ra="edit" data-id="' + esc(r.id) + '">Edytuj</button>' +
+      '<button class="btn" data-ra="dup" data-id="' + esc(r.id) + '">Duplikuj</button><button class="btn" data-ra="del" data-id="' + esc(r.id) + '">Usuń</button></div></div>';
+  });
+  $('#recList').innerHTML = h;
+}
+function newId(){ return 'r' + Date.now().toString(36).slice(-7) + Math.floor(Math.random() * 36).toString(36); }
+$('#recList').addEventListener('click', function(e){
+  var b = e.target.closest('[data-ra]'); if (!b) return;
+  var id = b.getAttribute('data-id'), a = b.getAttribute('data-ra');
+  var r = REC.list.filter(function(x){ return x.id === id; })[0]; if (!r) return;
+  if (a === 'start'){
+    if (!S.d || S.d.st !== 'idle'){ toast(S.d && S.d.st === 'run' ? 'Wędzenie już trwa' : 'Najpierw potwierdź zakończenie (OK)'); return; }
+    $('#mRec').hidden = true; startRec(r);
+  }
+  else if (a === 'edit') openEdit(JSON.parse(JSON.stringify(r)));
+  else if (a === 'dup'){ var c = JSON.parse(JSON.stringify(r)); c.id = newId(); c.nm = (r.nm + ' – kopia').slice(0, 39); saveRec(c).then(function(){ loadRec().then(renderRec); }); }
+  else if (a === 'del') confirmBox('Usunąć recepturę „' + r.nm + '”?', 'Tej operacji nie da się cofnąć.', 'Usuń', 'bad').then(function(ok){
+    if (ok) api('/api/rec?id=' + encodeURIComponent(id) + '&del=1').then(function(x){ toast(x.msg); loadRec().then(renderRec); }, function(){ toast('Brak połączenia ze sterownikiem'); });
+  });
+});
+function saveRec(r){
+  r.nm = String(r.nm || 'Receptura').slice(0, 39);
+  return apiPost('/api/rec?id=' + encodeURIComponent(r.id), JSON.stringify(r)).then(function(x){ toast(x.msg); if (!x.ok) throw new Error(x.msg); return x; },
+    function(e){ toast('Brak połączenia ze sterownikiem'); throw e; });
+}
+$('#recNew').onclick = function(){
+  openEdit({id: newId(), nm: '', note: '', st: [{nm: 'Osuszanie', k: 45, dt: 0, e: 0, v: 60, w: 0}, {nm: 'Wędzenie', k: 60, dt: 0, e: 0, v: 120, w: 0}, {nm: 'Pieczenie', k: 80, dt: 0, e: 2, v: 68, w: 0}]});
+};
+$('#recClose').onclick = function(){ $('#mRec').hidden = true; };
+$('#recExport').onclick = function(){
+  var txt = JSON.stringify(REC.list, null, 1);
+  shareFile('receptury-wedzarnia.json', 'application/json', txt);
+};
+$('#recImport').onclick = function(){ $('#recFile').value = ''; $('#recFile').click(); };
+$('#recFile').onchange = function(){
+  var f = this.files && this.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var arr; try{ arr = JSON.parse(rd.result); }catch(e){ toast('To nie jest plik receptur'); return; }
+    if (!Array.isArray(arr)) arr = [arr];
+    arr = arr.filter(function(r){ return r && r.nm && Array.isArray(r.st) && r.st.length; });
+    if (!arr.length){ toast('Brak receptur w pliku'); return; }
+    var chain = Promise.resolve(), n = 0;
+    arr.forEach(function(r){ chain = chain.then(function(){ if (!/^[a-z0-9_-]{1,12}$/.test(r.id || '')) r.id = newId(); return saveRec(r).then(function(){ n++; }); }); });
+    chain.then(function(){ toast('Zaimportowano ' + n + ' receptur'); loadRec().then(renderRec); }, function(){ loadRec().then(renderRec); });
+  };
+  rd.readAsText(f);
+};
+
+/* ---------- edytor receptury ---------- */
+var ED = null;
+function openEdit(r){
+  ED = r; $('#edName').value = r.nm || ''; $('#edNote').value = r.note || '';
+  renderEdit(); $('#mEdit').hidden = false;
+}
+function renderEdit(){
+  var h = '';
+  ED.st.forEach(function(s, i){
+    h += '<div class="stage" data-i="' + i + '"><div class="sthead"><b>' + (i + 1) + '.</b>' +
+      '<input class="inp" data-f="nm" list="stPresets" maxlength="23" value="' + esc(s.nm) + '">' +
+      '<span class="stbtns"><button class="btn sm" data-sa="up"' + (i ? '' : ' disabled') + ' aria-label="W górę">↑</button><button class="btn sm" data-sa="down"' + (i < ED.st.length - 1 ? '' : ' disabled') + ' aria-label="W dół">↓</button><button class="btn sm" data-sa="del" aria-label="Usuń etap">✕</button></span></div>' +
+      '<div class="stgrid">' +
+      '<label>Komora °C' + (s.dt > 0 ? ' (maks.)' : '') + '<input class="inp" type="number" data-f="k" min="20" max="120" value="' + Math.round(s.k) + '"></label>' +
+      '<label>Delta-T °C<input class="inp" type="number" data-f="dt" min="0" max="60" value="' + Math.round(s.dt || 0) + '" title="0 = stała temperatura komory"></label>' +
+      '<label>Koniec etapu<select class="inp" data-f="e">' + END_TXT.map(function(t, k){ return '<option value="' + k + '"' + (k === s.e ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' +
+      (s.e === 4 ? '<span></span>' : '<label>' + (s.e === 0 ? 'Czas min' : s.e === 3 ? 'P70 min' : 'Sonda °C') + '<input class="inp" type="number" step="' + (s.e === 3 ? '0.5' : '1') + '" data-f="v" value="' + s.v + '"></label>') +
+      '</div><label class="chk"><input type="checkbox" data-f="w"' + (s.w ? ' checked' : '') + '> po etapie czekaj na potwierdzenie (np. dołożenie zrębków)</label>' +
+      (s.dt > 0 ? '<p class="note">Delta-T: komora = najzimniejsza sonda mięsa + ' + Math.round(s.dt) + ' °C, najwyżej ' + Math.round(s.k) + ' °C.</p>' : '') +
+      '</div>';
+  });
+  $('#edStages').innerHTML = h;
+  $('#edAdd').disabled = ED.st.length >= 8;
+}
+$('#edStages').addEventListener('change', function(e){
+  var f = e.target.getAttribute('data-f'); if (!f) return;
+  var i = +e.target.closest('.stage').getAttribute('data-i'), s = ED.st[i];
+  if (f === 'nm') s.nm = e.target.value;
+  else if (f === 'w') s.w = e.target.checked ? 1 : 0;
+  else if (f === 'e'){
+    s.e = +e.target.value;
+    s.v = s.e === 0 ? 60 : (s.e === 3 ? 2 : (s.e === 4 ? 0 : 68));
+    renderEdit();
+  }
+  else { s[f] = +String(e.target.value).replace(',', '.') || 0; if (f === 'dt') renderEdit(); }
+});
+$('#edStages').addEventListener('click', function(e){
+  var b = e.target.closest('[data-sa]'); if (!b) return;
+  var i = +b.closest('.stage').getAttribute('data-i'), a = b.getAttribute('data-sa'), st = ED.st;
+  if (a === 'del'){ if (st.length > 1) st.splice(i, 1); else toast('Receptura musi mieć co najmniej jeden etap'); }
+  else if (a === 'up' && i > 0){ var x = st[i]; st[i] = st[i - 1]; st[i - 1] = x; }
+  else if (a === 'down' && i < st.length - 1){ var y = st[i]; st[i] = st[i + 1]; st[i + 1] = y; }
+  renderEdit();
+});
+$('#edAdd').onclick = function(){ if (ED.st.length < 8){ ED.st.push({nm: 'Etap', k: 60, dt: 0, e: 0, v: 60, w: 0}); renderEdit(); } };
+$('#edCancel').onclick = function(){ $('#mEdit').hidden = true; };
+function editErrors(r){
+  var err = [];
+  if (!r.nm.trim()) err.push('Podaj nazwę receptury.');
+  r.st.forEach(function(s, i){
+    var n = 'Etap ' + (i + 1) + ': ';
+    if (!(s.k >= 20 && s.k <= 120)) err.push(n + 'temperatura komory 20–120 °C.');
+    if (!(s.dt >= 0 && s.dt <= 60)) err.push(n + 'Delta-T 0–60 °C.');
+    if (s.e === 0 && !(s.v >= 1 && s.v <= 2880)) err.push(n + 'czas 1–2880 min.');
+    if ((s.e === 1 || s.e === 2) && !(s.v >= 30 && s.v <= 120)) err.push(n + 'temperatura sondy 30–120 °C.');
+    if ((s.e === 1 || s.e === 2) && s.dt === 0 && s.v > s.k - 2) err.push(n + 'sonda nie dojdzie do ' + s.v + ' °C przy komorze ' + s.k + ' °C.');
+    if (s.e === 3 && !(s.v >= 0.1 && s.v <= 1000)) err.push(n + 'P70 0,1–1000 min.');
+  });
+  return err;
+}
+$('#edSave').onclick = function(){
+  ED.nm = $('#edName').value.trim(); ED.note = $('#edNote').value.trim().slice(0, 400);
+  var err = editErrors(ED);
+  if (err.length){ toast(err[0]); return; }
+  saveRec(ED).then(function(){ $('#mEdit').hidden = true; loadRec().then(renderRec); }, function(){});
+};
+
+/* ---------- archiwum partii ---------- */
+var ARCH = {list: [], fs: null};
+function parseIdx(txt){
+  var out = [], fs = null;
+  txt.split('\n').forEach(function(l){
+    if (!l) return;
+    var f = l.split(';');
+    if (f[0] === '#fs'){ fs = {used: +f[1], tot: +f[2], open: f[3] || ''}; return; }
+    out.push({id: f[0], t0: +f[1], dur: +f[2], st: f[3], nm: f[4], kwh: f[5] === '' || f[5] === 'nan' ? null : +f[5], cost: f[6] === '' || f[6] === 'nan' ? null : +f[6], p70: f[7] === '' ? null : +f[7], msg: f.slice(8).join(';')});
+  });
+  out.reverse();
+  return {list: out, fs: fs};
+}
+var ST_BADGE = {done: ['zakończona', 'ok'], stop: ['zatrzymana', ''], fault: ['awaria', 'bad'], restart: ['przerwana', 'bad']};
+function fmtDate(t0){ if (!t0) return '—'; var t = new Date(t0 * 1000); return t.getDate() + '.' + (t.getMonth() + 1) + '.' + t.getFullYear() + ' ' + fmtClock(t0 * 1000); }
+function openArch(){
+  $('#mArch').hidden = false; $('#arList').innerHTML = '<p class="note">Wczytuję…</p>';
+  getText(base() + '/api/batches').then(function(txt){ var p = parseIdx(txt); ARCH.list = p.list; ARCH.fs = p.fs; renderArch(); },
+    function(){ $('#arList').innerHTML = '<p class="note">Brak połączenia ze sterownikiem.</p>'; });
+}
+function renderArch(){
+  var q = $('#arSearch').value.trim().toLowerCase(), h = '';
+  var items = ARCH.list.filter(function(b){ return !q || (b.id + ' ' + b.nm + ' ' + fmtDate(b.t0) + ' ' + (b.note || '')).toLowerCase().indexOf(q) >= 0; });
+  if (!items.length) h = '<p class="note">' + (ARCH.list.length ? 'Nic nie pasuje do wyszukiwania.' : 'Archiwum jest puste – każde wędzenie zapisze się tu samo.') + '</p>';
+  items.forEach(function(b){
+    var bd = ST_BADGE[b.st] || [b.st, ''];
+    h += '<button class="arow" data-b="' + esc(b.id) + '"><span><b>' + esc(b.nm) + '</b><small>' + fmtDate(b.t0) + ' · ' + fmtDur(b.dur) + ' h · nr ' + esc(b.id) + '</small></span>' +
+      '<span class="arr"><em class="bdg ' + bd[1] + '">' + bd[0] + '</em><small>' + (b.kwh != null ? fmtNum(b.kwh, 2) + ' kWh' : '') + (b.p70 != null ? ' · P70 ' + fmtNum(b.p70) : '') + '</small></span></button>';
+  });
+  $('#arList').innerHTML = h;
+  var fs = ARCH.fs;
+  $('#arFs').textContent = fs && fs.tot ? 'Pamięć sterownika: ' + Math.round(fs.used / 1024) + ' z ' + Math.round(fs.tot / 1024) + ' kB (' + Math.round(fs.used * 100 / fs.tot) + '%). Najstarsze partie usuwają się same przy 75%.' : '';
+}
+$('#arSearch').addEventListener('input', renderArch);
+$('#arList').addEventListener('click', function(e){ var b = e.target.closest('[data-b]'); if (b) openBatch(b.getAttribute('data-b')); });
+$('#arClose').onclick = function(){ $('#mArch').hidden = true; };
+
+// przebieg partii z pliku sterownika
+function parseBatch(txt){
+  var B = {head: {}, rows: [], ev: [], end: null};
+  txt.split('\n').forEach(function(l, k){
+    if (!l) return;
+    if (l.charAt(0) === '{'){ try{ var j = JSON.parse(l); if (k === 0) B.head = j; else B.end = j; }catch(e){} return; }
+    var f = l.split(',');
+    if (f[0] === 'm') B.rows.push({s: +f[1], v: [f[2], f[3], f[4], f[5], f[6]].map(function(x){ return x === '' || x == null ? null : +x / 10; }), h: +f[7], st: +f[8], set: f[9] === '' || f[9] == null ? null : +f[9] / 10});
+    else if (f[0] === 'e') B.ev.push({s: +f[1], ty: f[2], tx: f.slice(3).join(',')});
+  });
+  B.names = String(B.head.names || '').split('|');
+  if (B.names.length < 4) B.names = ['S1', 'S2', 'S3', 'S4'];
+  return B;
+}
+var BT = {A: null, B: null, id: null, note: {}};
+function openBatch(id){
+  BT.id = id; BT.B = null;
+  $('#mBatch').hidden = false; $('#btBody').innerHTML = '<p class="note">Wczytuję partię…</p>';
+  Promise.all([getText(base() + '/api/batch?id=' + encodeURIComponent(id), 15000), fetchJ(base() + '/api/batch?id=' + encodeURIComponent(id) + '&note=1', 6000).catch(function(){ return {}; })])
+    .then(function(r){ BT.A = parseBatch(r[0]); BT.A.id = id; BT.note = r[1] || {}; renderBatch(); },
+      function(){ $('#btBody').innerHTML = '<p class="note">Nie udało się wczytać partii.</p>'; });
+}
+function batchStats(A){
+  var mx = [null, null, null, null, null];
+  A.rows.forEach(function(r){ r.v.forEach(function(x, i){ if (x != null && (mx[i] == null || x > mx[i])) mx[i] = x; }); });
+  var dur = A.end && A.end.dur ? A.end.dur : (A.rows.length ? A.rows[A.rows.length - 1].s : 0);
+  return {max: mx, dur: dur};
+}
+function renderBatch(){
+  var A = BT.A, h = A.head, E = A.end || {}, n = BT.note || {}, st = batchStats(A);
+  var bd = ST_BADGE[E.st] || [E.st ? E.st : 'w toku', ''];
+  var html = '<div class="rep-head"><h2>' + esc(h.nm || 'Partia') + '</h2><p class="note">Partia nr <b>' + esc(A.id) + '</b> · ' + fmtDate(h.t0) + ' · ' + fmtDur(st.dur) + ' h · <em class="bdg ' + bd[1] + '">' + bd[0] + '</em>' +
+    (E.msg ? '<br>' + esc(probeNamesB(E.msg, A)) : '') + '</p></div>';
+  html += '<div class="legend" id="btLegend"></div><div class="cwrap bt"><canvas id="btChart"></canvas></div>';
+  // etapy
+  if (h.st && h.st.length){
+    var ss = E.ss || [];
+    html += '<h3>Etapy</h3><table class="cal rep"><thead><tr><th>Etap</th><th>Komora</th><th>Koniec</th><th>Start</th><th>Czas</th></tr></thead><tbody>';
+    h.st.forEach(function(s, i){
+      var a = ss[i], b = ss[i + 1] != null ? ss[i + 1] : (a != null ? st.dur : null);
+      html += '<tr><td>' + (i + 1) + '. ' + esc(s.nm) + (s.w ? ' (czeka)' : '') + '</td><td>' + esc(stageTemp(s)) + '</td><td>' + esc(stageCond(s)) + '</td><td>' + (a != null && h.t0 ? fmtClock((h.t0 + a) * 1000) : '—') + '</td><td>' + (a != null ? fmtDur(b - a) : 'nie wykonano') + '</td></tr>';
+    });
+    html += '</tbody></table>';
+  } else html += '<p class="note">Bez programu: komora ' + Math.round(h.k) + ' °C, cele sond ' + (h.tg || []).map(function(t, i){ return t > 0 ? A.names[i] + ' ' + Math.round(t) + ' °C' : null; }).filter(Boolean).join(', ') + '.</p>';
+  // wyniki
+  html += '<h3>Wyniki</h3><table class="cal rep"><thead><tr><th>Sonda</th><th>Maks.</th><th>P70</th></tr></thead><tbody>';
+  for (var i = 0; i < 4; i++){ if (st.max[i] == null) continue; var p7 = E.p70 && E.p70[i] != null ? E.p70[i] : null;
+    html += '<tr><td>' + esc(A.names[i]) + '</td><td>' + fmtNum(st.max[i]) + ' °C</td><td>' + (p7 != null ? fmtNum(p7, 2) + ' min' + (p7 >= (h.p70min || 2) ? ' ✓' : '') : '—') + '</td></tr>'; }
+  html += '<tr><td>Komora</td><td>' + (st.max[4] != null ? fmtNum(st.max[4]) + ' °C' : '—') + '</td><td></td></tr></tbody></table>';
+  html += '<p class="note">Energia: <b>' + (E.kwh != null ? fmtNum(E.kwh, 2) + ' kWh · ' + fmtNum(E.cost, 2) + ' zł' : '—') + '</b> (grzałka ' + (h.w || '?') + ' W, ' + fmtNum(h.pr || 0, 2) + ' zł/kWh) · regulacja ' + (h.reg === 'pid' ? 'PID' : 'histereza') + '</p>';
+  // zdarzenia
+  var evs = A.ev.filter(function(e){ return e.ty !== 'info'; });
+  if (evs.length){ html += '<h3>Zdarzenia</h3><ul class="evl">'; evs.forEach(function(e){ html += '<li><b class="num">' + (h.t0 ? fmtClock((h.t0 + e.s) * 1000) : fmtDur(e.s)) + '</b> ' + esc(probeNamesB(e.tx, A)) + '</li>'; }); html += '</ul>'; }
+  // notatka
+  var w0 = n.w0 != null ? n.w0 : '', w1 = n.w1 != null ? n.w1 : '';
+  var loss = w0 > 0 && w1 > 0 ? (w0 - w1) / w0 * 100 : null;
+  html += '<h3>Notatka</h3><div class="noprint"><textarea class="inp w" id="btNote" rows="3" maxlength="600" placeholder="Jak wyszło, co zmienić następnym razem…">' + esc(n.note || '') + '</textarea>' +
+    '<div class="stgrid"><label>Waga przed [kg]<input class="inp" id="btW0" type="number" step="0.01" value="' + w0 + '"></label><label>Waga po [kg]<input class="inp" id="btW1" type="number" step="0.01" value="' + w1 + '"></label>' +
+    '<label>Ocena<span class="stars" id="btRate">' + [1, 2, 3, 4, 5].map(function(k){ return '<button data-r="' + k + '" class="' + (k <= (n.rate || 0) ? 'on' : '') + '">★</button>'; }).join('') + '</span></label></div>' +
+    '<button class="btn" id="btSaveNote">Zapisz notatkę</button></div>' +
+    '<p class="printonly">' + esc(n.note || '—') + (n.rate ? ' · ocena ' + n.rate + '/5' : '') + '</p>' +
+    '<p class="note">' + (loss != null ? 'Ubytek masy: <b>' + fmtNum(loss) + '%</b> (' + fmtNum(w0, 2) + ' → ' + fmtNum(w1, 2) + ' kg)' : 'Wpisz wagę przed i po, żeby policzyć ubytek masy.') + '</p>';
+  if (BT.B) html += '<p class="note">Porównanie z partią <b>' + esc(BT.B.id) + '</b> (' + esc(BT.B.head.nm || '') + ', ' + fmtDate(BT.B.head.t0) + ') – linie przerywane.</p>';
+  $('#btBody').innerHTML = html;
+  var lg = '<span style="--lc:var(--ck)"><i></i>Komora</span>';
+  for (var j = 0; j < 4; j++) if (st.max[j] != null) lg += '<span style="--lc:var(--' + PK[j] + ')"><i></i>' + esc(A.names[j]) + '</span>';
+  $('#btLegend').innerHTML = lg;
+  drawBatchChart();
+  $('#btCmp').textContent = BT.B ? 'Bez porównania' : 'Porównaj…';
+  $('#btDel').disabled = ARCH.fs && ARCH.fs.open === A.id;
+}
+function probeNamesB(tx, A){ return String(tx || '').replace(/Sonda S(\d)/g, function(_, k){ return A.names[k - 1] || ('Sonda ' + k); }); }
+$('#btBody').addEventListener('click', function(e){
+  var s = e.target.closest('[data-r]');
+  if (s){ BT.note.rate = +s.getAttribute('data-r'); $$('#btRate button').forEach(function(b){ b.classList.toggle('on', +b.getAttribute('data-r') <= BT.note.rate); }); return; }
+  if (e.target.id === 'btSaveNote'){
+    var n = BT.note || {};
+    n.note = $('#btNote').value.trim();
+    var w0 = parseFloat(String($('#btW0').value).replace(',', '.')), w1 = parseFloat(String($('#btW1').value).replace(',', '.'));
+    n.w0 = isNaN(w0) ? null : w0; n.w1 = isNaN(w1) ? null : w1;
+    apiPost('/api/batch?id=' + encodeURIComponent(BT.id) + '&note=1', JSON.stringify(n)).then(function(r){ toast(r.msg); BT.note = n; renderBatch(); }, function(){ toast('Brak połączenia ze sterownikiem'); });
+  }
+});
+function drawBatchChart(){
+  var cv = $('#btChart'); if (!cv) return;
+  var wrap = cv.parentNode, w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
+  var dpr = window.devicePixelRatio || 1; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  var colMuted = css('--muted'), colLine = css('--line'), colK = css('--ck'), cols = [css('--c1'), css('--c2'), css('--c3'), css('--c4')];
+  var sets = [BT.A].concat(BT.B ? [BT.B] : []), smax = 60, mn = 1e9, mx = -1e9;
+  sets.forEach(function(Bx){ Bx.rows.forEach(function(r){ if (r.s > smax) smax = r.s; r.v.forEach(function(x){ if (x != null){ if (x < mn) mn = x; if (x > mx) mx = x; } }); if (r.set != null && r.set > mx) mx = r.set; }); });
+  if (mn > mx){ mn = 0; mx = 100; }
+  var y0 = Math.floor((mn - 5) / 10) * 10, y1 = Math.ceil((mx + 5) / 10) * 10; if (y1 - y0 < 30) y1 = y0 + 30;
+  var L = rem * 2.6, R = rem * .6, T = rem * .5, B = rem * 1.5;
+  var X = function(s){ return L + s / smax * (w - L - R); }, Y = function(v){ return T + (1 - (v - y0) / (y1 - y0)) * (h - T - B); };
+  c.font = Math.round(rem * .75) + 'px "IBM Plex Mono",monospace'; c.fillStyle = colMuted; c.strokeStyle = colLine; c.lineWidth = 1;
+  var stepY = (y1 - y0) > 120 ? 40 : ((y1 - y0) > 60 ? 20 : 10);
+  c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (var v = Math.ceil(y0 / stepY) * stepY; v <= y1; v += stepY){ var yy = Math.round(Y(v)) + .5; c.beginPath(); c.moveTo(L, yy); c.lineTo(w - R, yy); c.stroke(); c.fillText(v + '°', L - rem * .4, yy); }
+  var hrs = smax / 3600, stepH = [0.25, 0.5, 1, 2, 3, 4, 6].filter(function(s){ return hrs / s <= 8; })[0] || 12;
+  c.textAlign = 'center'; c.textBaseline = 'top';
+  for (var hh = 0; hh <= hrs + 1e-6; hh += stepH){ c.fillText(fmtDur(hh * 3600), X(hh * 3600), h - B + rem * .3); }
+  // praca grzałki
+  var hb = (h - T - B) * .12; c.fillStyle = 'rgba(240,165,58,.35)';
+  BT.A.rows.forEach(function(r){ if (r.h) c.fillRect(X(r.s - 60), h - B - hb * r.h / 100, Math.max(1, X(r.s) - X(r.s - 60) - .5), hb * r.h / 100); });
+  // granice etapów
+  var ss = BT.A.end && BT.A.end.ss ? BT.A.end.ss : [];
+  c.setLineDash([rem * .25, rem * .3]); c.strokeStyle = colMuted; c.fillStyle = colMuted; c.textAlign = 'left';
+  ss.forEach(function(s, i){ if (!i) return; var xx = Math.round(X(s)) + .5; c.beginPath(); c.moveTo(xx, T); c.lineTo(xx, h - B); c.stroke(); });
+  c.setLineDash([]);
+  var lastX = -1e9, row = 0;
+  ss.forEach(function(s, i){ var st = BT.A.head.st && BT.A.head.st[i]; if (!st) return; var x = X(s) + 3, tw = c.measureText(st.nm).width;
+    row = x < lastX + 4 ? (row + 1) % 2 : 0; c.fillText(st.nm, x, T + 2 + row * rem * .95); lastX = x + tw; });
+  function series(Bx, dash){
+    c.setLineDash(dash ? [rem * .35, rem * .25] : []);
+    // zadana komory
+    c.strokeStyle = colK; c.globalAlpha = .45; c.lineWidth = 1.2; c.beginPath(); var on = false;
+    Bx.rows.forEach(function(r){ if (r.set == null){ on = false; return; } var px = X(r.s), py = Y(r.set); if (!on){ c.moveTo(px, py); on = true; } else c.lineTo(px, py); });
+    c.stroke(); c.globalAlpha = 1;
+    for (var i = 4; i >= 0; i--){
+      c.strokeStyle = i === 4 ? colK : cols[i]; c.lineWidth = rem * (i === 4 ? .2 : .14); c.beginPath(); on = false;
+      Bx.rows.forEach(function(r){ var x = r.v[i]; if (x == null){ on = false; return; } var px = X(r.s), py = Y(x); if (!on){ c.moveTo(px, py); on = true; } else c.lineTo(px, py); });
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  if (BT.B) series(BT.B, true);
+  series(BT.A, false);
+}
+$('#btClose').onclick = function(){ $('#mBatch').hidden = true; };
+$('#btCmp').onclick = function(){
+  if (BT.B){ BT.B = null; renderBatch(); return; }
+  var others = ARCH.list.filter(function(b){ return b.id !== BT.id; });
+  if (!others.length){ toast('Nie ma innej partii do porównania'); return; }
+  var h = others.slice(0, 30).map(function(b){ return '<button class="arow" data-cmp="' + esc(b.id) + '"><span><b>' + esc(b.nm) + '</b><small>' + fmtDate(b.t0) + ' · ' + fmtDur(b.dur) + ' h</small></span></button>'; }).join('');
+  $('#cmpList').innerHTML = h; $('#mCmp').hidden = false;
+};
+$('#cmpList').addEventListener('click', function(e){
+  var b = e.target.closest('[data-cmp]'); if (!b) return;
+  var id = b.getAttribute('data-cmp'); $('#mCmp').hidden = true;
+  getText(base() + '/api/batch?id=' + encodeURIComponent(id), 15000).then(function(t){ BT.B = parseBatch(t); BT.B.id = id; renderBatch(); }, function(){ toast('Nie udało się wczytać partii'); });
+});
+$('#cmpClose').onclick = function(){ $('#mCmp').hidden = true; };
+$('#btDel').onclick = function(){
+  confirmBox('Usunąć partię ' + BT.id + '?', 'Przebieg i notatka znikną z pamięci sterownika.', 'Usuń', 'bad').then(function(ok){
+    if (ok) api('/api/batch?id=' + encodeURIComponent(BT.id) + '&del=1').then(function(r){ toast(r.msg); if (r.ok){ $('#mBatch').hidden = true; openArch(); } }, function(){ toast('Brak połączenia ze sterownikiem'); });
+  });
+};
+$('#btPdf').onclick = function(){
+  document.body.classList.add('printing');
+  setTimeout(function(){
+    drawBatchChart();
+    if (A && A.printPage){ try{ A.printPage('Partia ' + BT.id); }catch(e){} }
+    else window.print();
+    setTimeout(function(){ document.body.classList.remove('printing'); drawBatchChart(); }, 1500);
+  }, 100);
+};
+function batchCsv(Bx){
+  var h = Bx.head, out = ['Partia;' + Bx.id, 'Nazwa;' + (h.nm || ''), 'Start;' + fmtDate(h.t0), ''];
+  out.push(['Czas [min]', 'Godzina'].concat(Bx.names.slice(0, 4), ['Komora', 'Zadana komory', 'Praca grzałki [%]', 'Etap']).join(';'));
+  Bx.rows.forEach(function(r){
+    var st = h.st && r.st ? h.st[r.st - 1] : null;
+    out.push([Math.round(r.s / 60), h.t0 ? fmtClock((h.t0 + r.s) * 1000) : ''].concat(r.v.map(function(x){ return x == null ? '' : String(x).replace('.', ','); }),
+      [r.set == null ? '' : String(r.set).replace('.', ','), r.h, st ? st.nm : '']).join(';'));
+  });
+  if (Bx.end){ out.push(''); out.push('Wynik;' + (Bx.end.msg || '')); if (Bx.end.kwh != null) out.push('Energia [kWh];' + String(Bx.end.kwh).replace('.', ',')); }
+  return '﻿' + out.join('\r\n');
+}
+function shareFile(name, mime, text){
+  if (A && A.shareText){ try{ A.shareText(name, mime, text); return; }catch(e){} }
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: mime})); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+$('#btCsv').onclick = function(){ shareFile('partia-' + BT.id + '.csv', 'text/csv', batchCsv(BT.A)); };
+window.addEventListener('resize', function(){ if (!$('#mBatch').hidden) drawBatchChart(); });
+
+/* ---------- menu ---------- */
+$('#btnMenu').onclick = function(){ $('#mMenu').hidden = false; };
+$('#mMenu').addEventListener('click', function(e){
+  var b = e.target.closest('[data-menu]'); if (e.target.id !== 'mMenu' && !b) return;
+  $('#mMenu').hidden = true; if (!b) return;
+  var m = b.getAttribute('data-menu');
+  if (!S.active && m !== 'board' && m !== 'set'){ toast('Brak połączenia ze sterownikiem'); return; }
+  if (m === 'rec') openRec(); else if (m === 'arch') openArch(); else if (m === 'board') setBoard(true); else if (m === 'set') openSettings();
+});
+
+/* ---------- tryb tablicy ---------- */
+S.board = load('board', 0); S.nightDim = load('nightDim', 1);
+function setBoard(on){
+  S.board = on ? 1 : 0; save('board', S.board);
+  $('#app').classList.toggle('board', !!on); $('#btnBoardX').hidden = !on;
+  if (A && A.boardMode){ try{ A.boardMode(!!on); }catch(e){} }
+  applyDim(); drawChartSoon();
+}
+function isNightHour(){ var h = new Date().getHours(); return h >= 22 || h < 6; }
+var dimmed = null, wakeUntil = 0;
+function applyDim(){
+  var dim = !!(S.board && S.nightDim && isNightHour() && Date.now() > wakeUntil);
+  if (dim === dimmed) return; dimmed = dim;
+  document.body.classList.toggle('dim', dim);
+  if (A && A.setBrightness){ try{ A.setBrightness(dim ? 0.05 : -1); }catch(e){} }
+}
+function wakeScreen(){ wakeUntil = Date.now() + 5 * 60000; dimmed = null; applyDim(); if (A && A.wake){ try{ A.wake(); }catch(e){} } }
+setInterval(applyDim, 30000);
+$('#btnBoardX').onclick = function(){ setBoard(false); };
+document.addEventListener('click', function(){ if (S.board && document.body.classList.contains('dim')) wakeScreen(); }, true);
+
+/* ---------- ustawienia: alarmy, energia, P70, PIN, tablica ---------- */
+function syncNewSettings(){
+  var d = S.d, a = S.alarms;
+  ['near', 'dev', 'drop', 'stage', 'wait', 'conn', 'bg'].forEach(function(k){ segSet('segAl_' + k, a[k] ? 1 : 0); });
+  segSet('segBoard', S.board); segSet('segDim', S.nightDim);
+  $('#rowBg').hidden = !(A && A.monitor);
+  if (!d) return;
+  segSet('segNear', d.al ? d.al.near : 5); segSet('segDev', d.al ? d.al.dev : 8);
+  if (document.activeElement !== $('#enW')) $('#enW').value = d.en ? d.en.w : '';
+  if (document.activeElement !== $('#enPr')) $('#enPr').value = d.en ? d.en.pr : '';
+  $('#enTot').textContent = d.en ? fmtNum(d.en.tot, 1) + ' kWh · ' + fmtNum(d.en.tot * d.en.pr, 2) + ' zł' : '—';
+  if (document.activeElement !== $('#p7z')) $('#p7z').value = d.p70 ? d.p70.z : '';
+  if (document.activeElement !== $('#p7min')) $('#p7min').value = d.p70 ? d.p70.min : '';
+  $('#pinInfo').textContent = d.pin ? 'PIN jest ustawiony – start, stop i zmiany wymagają PIN-u' + (S.pinMem ? ' (zapamiętany na tym urządzeniu)' : '') : 'Bez PIN-u – każdy w sieci może sterować wędzarnią';
+  $('#btnPinOff').hidden = !d.pin;
+  $('#btnPinForget').hidden = !S.pinMem;
+}
+['near', 'dev', 'drop', 'stage', 'wait', 'conn', 'bg'].forEach(function(k){
+  segBind('segAl_' + k, function(v){ S.alarms[k] = +v; save('alarms', S.alarms); segSet('segAl_' + k, v); syncMonitor(true); });
+});
+segBind('segNear', function(v){ sendSet('near=' + v); });
+segBind('segDev', function(v){ sendSet('dev=' + v); });
+segBind('segBoard', function(v){ setBoard(v === '1'); segSet('segBoard', v); });
+segBind('segDim', function(v){ S.nightDim = +v; save('nightDim', S.nightDim); dimmed = null; applyDim(); segSet('segDim', v); });
+function numSet(id, key, lo, hi, label){
+  var x = parseFloat(String($(id).value).replace(',', '.'));
+  if (isNaN(x) || x < lo || x > hi){ toast(label + ': ' + String(lo).replace('.', ',') + '–' + String(hi).replace('.', ',')); return; }
+  sendSet(key + '=' + x);
+}
+$('#btnEnSave').onclick = function(){ numSet('#enW', 'w', 100, 6000, 'Moc grzałki w W'); setTimeout(function(){ numSet('#enPr', 'pr', 0, 20, 'Cena w zł/kWh'); }, 400); };
+$('#btnEnReset').onclick = function(){ confirmBox('Wyzerować licznik całkowity?', 'Licznik energii całej wędzarni zacznie od zera.', 'Zeruj', 'bad').then(function(ok){ if (ok) sendSet('etot=1'); }); };
+$('#btnP7Save').onclick = function(){ numSet('#p7z', 'z', 5, 20, 'Wartość z'); setTimeout(function(){ numSet('#p7min', 'p70', 0.1, 120, 'Próg P70 w min'); }, 400); };
+$('#btnPinSet').onclick = function(){
+  var p = prompt('Nowy PIN sterownika (4–8 cyfr):', '');
+  if (p == null) return; p = p.trim();
+  if (!/^\d{4,8}$/.test(p)){ toast('PIN to 4–8 cyfr'); return; }
+  api('/api/set?newpin=' + p).then(function(r){ toast(r.msg); if (r.ok){ S.pin = p; S.pinUntil = Date.now() + 10 * 60000; if (S.pinMem) save('pin', p); } poll(true); }, function(){ toast('Brak połączenia ze sterownikiem'); });
+};
+$('#btnPinOff').onclick = function(){
+  confirmBox('Wyłączyć PIN?', 'Każdy w sieci domowej będzie mógł sterować wędzarnią.', 'Wyłącz', 'bad').then(function(ok){
+    if (ok) api('/api/set?newpin=').then(function(r){ toast(r.msg); poll(true); }, function(){ toast('Brak połączenia ze sterownikiem'); });
+  });
+};
+$('#btnPinForget').onclick = function(){ S.pinMem = 0; S.pin = ''; save('pinMem', 0); save('pin', ''); toast('PIN zapomniany na tym urządzeniu'); syncNewSettings(); };
+
+/* ---------- powiadomienia w tle (Android) ---------- */
+S.monOn = null;
+function syncMonitor(force){
+  if (!A || !A.monitor) return;
+  var d = S.d, want = !!(S.alarms.bg && d && d.st === 'run' && S.active);
+  if (want === S.monOn && !force) return;
+  S.monOn = want;
+  try{ A.monitor(want ? JSON.stringify({host: S.active, names: S.names, al: S.alarms, ev: d ? d.ev : 0}) : ''); }catch(e){}
+}
+
+if (S.board) setBoard(true);
 })();
 </script>
 </body>
