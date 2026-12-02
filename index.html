@@ -364,6 +364,9 @@ body.dim .app{filter:brightness(.55)}
   .app.has-prog .main-btn{height:3.4rem;font-size:1.6rem}
   .app.has-prog .chamber{grid-gap:.5rem;gap:.5rem}
   .app.has-prog .prog{margin-top:.4rem;padding:.55rem .8rem;grid-gap:.35rem;gap:.35rem}
+  .app.has-prog .setrow .step,.app.has-prog .setrow .setval{height:2.6rem}
+  .app.has-prog .heat{padding:.5rem .9rem}
+  .app.has-prog .runmsg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 .prog{background:var(--glass);border-radius:12px;padding:.7rem .9rem;box-shadow:inset 0 0 0 1px var(--glass-line);margin-top:.6rem}
 </style>
@@ -635,7 +638,7 @@ body.dim .app{filter:brightness(.55)}
     <h2>PIN</h2>
     <p class="note" id="pinMsg"></p>
     <input class="inp w pin" id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off">
-    <label class="chk"><input type="checkbox" id="pinMem"> zapamiętaj na tym urządzeniu</label>
+    <label class="chk" id="pinMemRow"><input type="checkbox" id="pinMem"> zapamiętaj na tym urządzeniu</label>
     <div class="btns"><button class="btn" id="pinNo">Anuluj</button><button class="btn pri" id="pinOk">OK</button></div>
   </div>
 </div>
@@ -2118,12 +2121,20 @@ function numSet(id, key, lo, hi, label){
 $('#btnEnSave').onclick = function(){ numSet('#enW', 'w', 100, 6000, 'Moc grzałki w W'); setTimeout(function(){ numSet('#enPr', 'pr', 0, 20, 'Cena w zł/kWh'); }, 400); };
 $('#btnEnReset').onclick = function(){ confirmBox('Wyzerować licznik całkowity?', 'Licznik energii całej wędzarni zacznie od zera.', 'Zeruj', 'bad').then(function(ok){ if (ok) sendSet('etot=1'); }); };
 $('#btnP7Save').onclick = function(){ numSet('#p7z', 'z', 5, 20, 'Wartość z'); setTimeout(function(){ numSet('#p7min', 'p70', 0.1, 120, 'Próg P70 w min'); }, 400); };
-$('#btnPinSet').onclick = function(){
-  var p = prompt('Nowy PIN sterownika (4–8 cyfr):', '');
-  if (p == null) return; p = p.trim();
+function askNewPin(){
+  return new Promise(function(res){
+    $('#pinMsg').textContent = 'Nowy PIN sterownika: 4–8 cyfr'; $('#pinIn').value = ''; $('#pinMemRow').hidden = true; $('#mPin').hidden = false;
+    setTimeout(function(){ try{ $('#pinIn').focus(); }catch(e){} }, 60);
+    function done(v){ $('#mPin').hidden = true; $('#pinMemRow').hidden = false; $('#pinOk').onclick = $('#pinNo').onclick = null; res(v); }
+    $('#pinOk').onclick = function(){ done($('#pinIn').value.trim()); };
+    $('#pinNo').onclick = function(){ done(null); };
+  });
+}
+$('#btnPinSet').onclick = function(){ askNewPin().then(function(p){
+  if (p == null) return;
   if (!/^\d{4,8}$/.test(p)){ toast('PIN to 4–8 cyfr'); return; }
   api('/api/set?newpin=' + p).then(function(r){ toast(r.msg); if (r.ok){ S.pin = p; S.pinUntil = Date.now() + 10 * 60000; if (S.pinMem) save('pin', p); } poll(true); }, function(){ toast('Brak połączenia ze sterownikiem'); });
-};
+}); };
 $('#btnPinOff').onclick = function(){
   confirmBox('Wyłączyć PIN?', 'Każdy w sieci domowej będzie mógł sterować wędzarnią.', 'Wyłącz', 'bad').then(function(ok){
     if (ok) api('/api/set?newpin=').then(function(r){ toast(r.msg); poll(true); }, function(){ toast('Brak połączenia ze sterownikiem'); });
