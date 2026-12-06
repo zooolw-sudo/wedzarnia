@@ -10,6 +10,8 @@
     każdy kanał:   3V3 -> 47 kΩ -> pin -> sonda -> GND, 100 nF pin–GND
     SSR            -> GPIO26 -> 1 kΩ -> baza BC547 (10 kΩ baza–GND), kolektor -> SSR 4−, SSR 3+ -> 5V
     akumulator     -> (opcjonalnie) B+ ogniw -> 100 kΩ -> GPIO39 (VN) -> 100 kΩ -> GND, 100 nF VN–GND
+    dioda WiFi     -> GPIO25 -> 330 Ω -> LED -> GND  (na obudowie; świeci = w sieci, miga = łączy się / konfiguracja)
+    dioda zasilania-> +5V (J6) -> 1 kΩ -> LED -> GND  (bez udziału programu)
 
   Biblioteki: tylko wbudowane w pakiet ESP32 (WiFi, WebServer, ESPmDNS, Preferences, Update, LittleFS).
 
@@ -44,12 +46,13 @@
 #include <math.h>
 #include <stdarg.h>
 
-#define FW_VERSION "1.3.0"   // wersja programu – zmieniaj przy każdej zmianie programu
+#define FW_VERSION "1.3.1"   // wersja programu – zmieniaj przy każdej zmianie programu
 
 // ================== SPRZĘT ==================
 static const uint8_t PIN_PROBE[5] = {32, 33, 34, 35, 36};  // S1..S4, K
 static const uint8_t PIN_HEATER = 26;   // wejście sterownika SSR (stan wysoki = grzałka ON)
 static const uint8_t PIN_LED = 2;       // dioda na płytce: świeci = grzałka ON, miga = brak WiFi
+static const uint8_t PIN_WLED = 25;     // dioda WiFi na obudowie: świeci = w sieci domowej, miga wolno = łączy się, szybko = sieć konfiguracyjna
 static const uint8_t PIN_BOOT = 0;      // przycisk BOOT: przytrzymaj 5 s = konfiguracja WiFi od nowa
 static const uint8_t PIN_BAT = 39;      // VN: napięcie akumulatora przez dzielnik 100k/100k (opcjonalnie)
 static const float BAT_DIV = 2.0f;      // (R górny + R dolny) / R dolny
@@ -1784,6 +1787,8 @@ void setup() {
   pinMode(PIN_HEATER, OUTPUT);
   digitalWrite(PIN_HEATER, LOW);   // grzałka wyłączona od pierwszej chwili
   pinMode(PIN_LED, OUTPUT);
+  pinMode(PIN_WLED, OUTPUT);
+  digitalWrite(PIN_WLED, LOW);
   pinMode(PIN_BOOT, INPUT_PULLUP);
   Serial.begin(115200);
   delay(200);
@@ -1836,6 +1841,8 @@ void loop() {
   if (heater) digitalWrite(PIN_LED, HIGH);
   else if (!staOk) digitalWrite(PIN_LED, ((now / (apOn ? 150 : 500)) & 1) ? HIGH : LOW);
   else digitalWrite(PIN_LED, LOW);
+  // dioda WiFi na obudowie
+  digitalWrite(PIN_WLED, staOk ? HIGH : (((now / (apOn ? 150 : 500)) & 1) ? HIGH : LOW));
 
   // BOOT przytrzymany 5 s (poza wędzeniem) = kasowanie WiFi i sieć konfiguracyjna
   if (digitalRead(PIN_BOOT) == LOW) {

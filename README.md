@@ -48,6 +48,7 @@ Sterowanie odbywa się w ESP32. Tablet tylko wyświetla i zmienia ustawienia, wi
 | Sterownik SSR | GPIO26 |
 | Zasilanie | VIN (5 V), GND |
 | Akumulator (opcjonalnie) | GPIO39 (VN) przez dzielnik 100k/100k |
+| Dioda WiFi na obudowie (opcjonalnie) | GPIO25 przez 330 Ω |
 
 **Kanał sondy (5×):** 3V3 → 47 kΩ → pin ESP32 → sonda → GND, kondensator 100 nF między pinem a GND.
 
@@ -64,6 +65,25 @@ Termik jest konieczny. Uszkodzony SSR zwykle zwiera na stałe, a wtedy tylko ter
 Dwa ogniwa 18650 3200 mAh połączone równolegle wystarczą na ok. 20 h pracy sterownika (ok. 150 mA przy 5 V). Akumulator zasila tylko elektronikę: grzałka 230 V przy zaniku prądu i tak nie grzeje, ale sondy dalej mierzą, a tablet pokazuje temperatury. Zanik prądu dłuższy niż 20 min w trakcie wędzenia kończy się awarią „komora się nie nagrzewa”.
 
 **Pomiar:** B+ ogniw → 100 kΩ → GPIO39 (VN) → 100 kΩ → GND, 100 nF między VN a GND. Na płytce VN nie jest połączony, więc elementy przylutuj od spodu do pola gniazda U1 (4. pin rzędu A, licząc od 3V3; GND to 14. pin tego rzędu). Aplikacja pokazuje wtedy poziom w nagłówku, a w ustawieniach napięcie i kalibrację (wpisz napięcie zmierzone miernikiem na ogniwach). Przy 20% i 10% tablet daje ostrzeżenie. Bez dzielnika wskaźnik baterii się nie pokazuje. W trakcie ładowania procent jest zawyżony, bo napięcie ogniw jest wtedy wyższe.
+
+### Diody sygnalizacyjne na obudowie (opcjonalnie)
+
+![Schemat 6: diody sygnalizacyjne](docs/schemat-6-diody.png)
+
+Dwie diody w oprawkach na obudowie, podłączone trzema przewodami do obecnej płytki (v1.0 nie ma na nie miejsca, nic nie trzeba zamawiać):
+
+- **Zasilanie:** zacisk +5V złącza J6 → 1 kΩ → anoda diody, katoda → GND. Świeci, gdy jest 5 V z zasilacza (sam kabel USB jej nie zapali, bo blokuje go dioda D1). Działa bez udziału programu.
+- **WiFi:** GPIO25 → 330 Ω → anoda diody, katoda → GND. GPIO25 nie ma ścieżki na płytce: przewód przylutuj od spodu do 9. pada rzędu A gniazda ESP32, licząc od kwadratowego 3V3 (tuż obok pada IO26 ze ścieżką do SSR – bez mostka cyną).
+- GND dla obu katod: przewód pod śrubę GND złącza J6, razem z przewodem zasilacza.
+
+| Dioda WiFi | Znaczenie |
+|---|---|
+| świeci | sterownik jest w sieci domowej |
+| miga wolno (co 0,5 s) | łączy się z siecią domową albo ją zgubił |
+| miga szybko | działa sieć konfiguracyjna Wedzarnia-ESP32 |
+| zgaszona | brak zasilania albo program nie wystartował |
+
+Diody zielone, żółte lub czerwone. Na WiFi nie dawaj niebieskiej ani białej: 3,3 V z pinu to dla nich za mało. Na zasilanie niebieska/biała może być, ale z rezystorem 470 Ω. Rezystor przylutuj przy dłuższej nóżce (anoda) i zaizoluj koszulką. Obsługę diody WiFi ma program od wersji 1.3.1.
 
 ### Dobór rezystora
 
