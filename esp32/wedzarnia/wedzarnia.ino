@@ -10,8 +10,9 @@
     każdy kanał:   3V3 -> 47 kΩ -> pin -> sonda -> GND, 100 nF pin–GND
     SSR            -> GPIO26 -> 1 kΩ -> baza BC547 (10 kΩ baza–GND), kolektor -> SSR 4−, SSR 3+ -> 5V
     akumulator     -> (opcjonalnie) B+ ogniw -> 100 kΩ -> GPIO39 (VN) -> 100 kΩ -> GND, 100 nF VN–GND
-    dioda WiFi     -> GPIO25 -> 330 Ω -> LED -> GND  (na obudowie; świeci = w sieci, miga = łączy się / konfiguracja)
-    dioda zasilania-> +5V (J6) -> 1 kΩ -> LED -> GND  (bez udziału programu)
+    dioda WiFi     -> +5V -> 470 Ω -> LED -> kolektor BC547, emiter GND; GPIO25 -> 1 kΩ -> baza, 10 kΩ baza-GND
+                      (na obudowie, niebieska; świeci = w sieci, miga = łączy się / konfiguracja)
+    dioda zasilania-> +5V (J6) -> 470 Ω -> LED (niebieska) -> GND  (bez udziału programu)
 
   Biblioteki: tylko wbudowane w pakiet ESP32 (WiFi, WebServer, ESPmDNS, Preferences, Update, LittleFS).
 
