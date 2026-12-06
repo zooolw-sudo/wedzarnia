@@ -142,6 +142,10 @@ Strojenie przerywa przycisk STOP, awaria albo limit czasu (4 h, albo 90 min bez 
 - **Koniec:** gdy wszystkie sondy z celem dojdą (albo dowolna, do wyboru w ustawieniach). Grzałka OFF, alarm na tablecie.
 - **Zabezpieczenia:** przegrzanie komory (domyślnie 140 °C), brak odczytu komory przez 5 min, grzałka pracuje 20 min bez przerwy, a komora stoi daleko poniżej zadanej (sonda komory wypadła?), maksymalny czas (domyślnie 12 h). Zawieszony program restartuje watchdog. Bez odczytu komory grzałka jest zawsze wyłączona. Po restarcie ESP32 wędzenie nie wznawia się samo.
 
+## Szpilka na wykresie
+
+Dotknij wykresu w dowolnym miejscu – pojawi się czerwona szpilka (jak w Radiu RMF) z godziną, czasem od startu i temperaturami komory i wszystkich sond w tej chwili, a pod spodem praca grzałki i etap programu. Przeciągnij palcem, żeby ją przesunąć; przy prawej krawędzi szpilka pokazuje „teraz” i idzie za bieżącym odczytem. ✕ chowa szpilkę. Działa też na wykresie partii w archiwum.
+
 ## Programy i receptury
 
 **Start** pyta, jak wędzimy:

@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 :root{
   --bg:#e9edf2; --panel:#fbfcfd; --ink:#131926; --muted:#566074; --line:#d3d9e2;
   --accent:#b5650b; --glass:#151c2b; --glass-ink:#f4c36a; --glass-dim:#7d8aa3; --glass-line:#2a3448;
-  --ok:#1f8a4c; --bad:#c0392b; --warn:#b5650b;
+  --ok:#1f8a4c; --bad:#c0392b; --warn:#b5650b; --needle:#d3392c;
   --ck:#b5650b; --c1:#d4522f; --c2:#2f74b5; --c3:#7b4fd0; --c4:#158f84;
   --f-display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
   --f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -46,7 +46,7 @@ window.addEventListener('error', function(e){
   :root:not([data-theme="light"]){
     --bg:#0d121b; --panel:#151c29; --ink:#e7ebf2; --muted:#93a0b6; --line:#253044;
     --accent:#f0a53a; --glass:#090d15; --glass-ink:#f7c56d; --glass-dim:#5f6d86; --glass-line:#1d2638;
-    --ok:#3ccf7b; --bad:#ff6b5e; --warn:#f0a53a;
+    --ok:#3ccf7b; --bad:#ff6b5e; --warn:#f0a53a; --needle:#ff5e50;
     --ck:#f0a53a; --c1:#ff7a59; --c2:#6cb4ff; --c3:#c38bff; --c4:#4fd1c5;
     color-scheme:dark;
   }
@@ -54,7 +54,7 @@ window.addEventListener('error', function(e){
 :root[data-theme="dark"]{
     --bg:#0d121b; --panel:#151c29; --ink:#e7ebf2; --muted:#93a0b6; --line:#253044;
     --accent:#f0a53a; --glass:#090d15; --glass-ink:#f7c56d; --glass-dim:#5f6d86; --glass-line:#1d2638;
-    --ok:#3ccf7b; --bad:#ff6b5e; --warn:#f0a53a;
+    --ok:#3ccf7b; --bad:#ff6b5e; --warn:#f0a53a; --needle:#ff5e50;
     --ck:#f0a53a; --c1:#ff7a59; --c2:#6cb4ff; --c3:#c38bff; --c4:#4fd1c5;
     color-scheme:dark;
 }
@@ -369,6 +369,31 @@ body.dim .app{filter:brightness(.55)}
   .app.has-prog .runmsg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 .prog{background:var(--glass);border-radius:12px;padding:.7rem .9rem;box-shadow:inset 0 0 0 1px var(--glass-line);margin-top:.6rem}
+/* szpilka na wykresie */
+.cwrap{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.ndl{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;--x:-100px}
+.ndl-line{position:absolute;left:var(--x);width:2px;margin-left:-1px;background:var(--needle);box-shadow:0 0 10px var(--needle),0 0 2px var(--needle);
+  transition:left .7s cubic-bezier(.3,1.35,.5,1)}
+.ndl-dot{position:absolute;left:var(--x);width:.62rem;height:.62rem;margin:-.31rem 0 0 -.31rem;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--needle);
+  transition:left .7s cubic-bezier(.3,1.35,.5,1),top .7s cubic-bezier(.3,1.35,.5,1)}
+.ndl-box{position:absolute;top:.3rem;left:0;width:-webkit-max-content;width:max-content;max-width:12.5rem;pointer-events:auto;background:var(--panel);border:1px solid var(--needle);border-radius:10px;
+  padding:.4rem .55rem .45rem;box-shadow:0 6px 18px rgba(0,0,0,.25);font:500 .78rem var(--f-mono);min-width:9.5rem;
+  transition:left .7s cubic-bezier(.3,1.35,.5,1)}
+.ndl.drag .ndl-line,.ndl.drag .ndl-dot,.ndl.drag .ndl-box{transition:none}
+.ndl-head span{white-space:nowrap}
+.ndl-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;color:var(--needle);font-weight:600;margin-bottom:.2rem}
+.ndl-x{border:0;background:transparent;color:var(--muted);font-size:.85rem;padding:0 .1rem;cursor:pointer}
+.ndl-rows{display:grid;grid-template-columns:auto auto;grid-gap:.1rem .7rem;gap:.1rem .7rem}
+.ndl-rows span{display:flex;align-items:center;gap:.35rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:8rem}
+.ndl-rows span i{width:.55rem;height:.55rem;border-radius:50%;background:var(--lc);flex:none}
+.ndl-rows b{text-align:right;color:var(--ink);font-weight:600}
+.ndl-foot{color:var(--muted);font-size:.72rem;margin-top:.2rem}
+.ndl-foot:empty{display:none}
+.ndl.nar .ndl-box{font-size:.68rem;max-width:9.2rem;min-width:0;padding:.3rem .45rem .35rem}
+.ndl.nar .ndl-rows{grid-gap:.05rem .5rem;gap:.05rem .5rem}
+.ndl.nar .ndl-rows span{max-width:4.4rem}
+.ndl.nar .ndl-foot{font-size:.64rem}
+@media print{ .ndl{display:none} }
 </style>
 </head>
 <body>
@@ -1012,6 +1037,7 @@ function drawChart(){
   if (pts.length < 2){
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(S.d ? 'Wykres zbiera dane – pierwszy punkt co minutę' : 'Brak danych ze sterownika', w / 2, h / 2);
+    if (NDL.main) NDL.main.el.hidden = true;
     $('#chartInfo').textContent = '';
     return;
   }
@@ -1044,7 +1070,7 @@ function drawChart(){
   }
 
   // granice etapów programu
-  if (d && d.prog && d.prog.ss){
+  if (d && d.prog && d.prog.ss && d.st === 'run'){
     c.save(); c.setLineDash([rem * .25, rem * .3]); c.strokeStyle = colMuted; c.fillStyle = colMuted; c.textAlign = 'left'; c.textBaseline = 'top';
     d.prog.ss.forEach(function(sec, i){ var tx = Date.now() - (d.run - sec) * 1000; if (tx < t0) return; var xx = Math.round(X(tx)) + .5;
       if (i){ c.beginPath(); c.moveTo(xx, T); c.lineTo(xx, h - B); c.stroke(); } c.fillText(d.prog.st[i].nm, xx + 3, T + 2); });
@@ -1073,6 +1099,25 @@ function drawChart(){
   }
   for (var i = 3; i >= 0; i--) line(i, cols[i], rem * .14);
   line(4, colK, rem * .2);
+
+  // szpilka: mapa wykresu dla odczytu w dowolnym miejscu
+  var stStart = d && d.st === 'run' ? Date.now() - d.run * 1000 : null;
+  S.chartMap = {pts: pts, X: X, Xinv: function(px){ return t0 + (px - L) / (w - L - R) * (t1 - t0); }, Y: Y, t0: t0, t1: t1,
+    L: L, R: R, T: T, B: B, w: w, h: h, gap: 150000, liveOk: true,
+    cols: cols.concat([colK]), names: S.names.slice(0, 4).concat(['Komora']),
+    label: function(t, nar){ return fmtClock(t) + (stStart && t >= stStart ? ' · ' + fmtDur((t - stStart) / 1000) + (nar ? '' : ' od startu') : ''); },
+    foot: function(t){
+      var out = [], p = null;
+      for (var k = 0; k < pts.length; k++) if (pts[k].t >= t && pts[k].h != null){ p = pts[k]; break; }
+      if (p && p.t - t < 60000) out.push('grzałka ' + p.h + '%');
+      if (d && d.prog && d.prog.ss && d.st === 'run'){
+        var si = -1; d.prog.ss.forEach(function(sec, i){ if (Date.now() - (d.run - sec) * 1000 <= t) si = i; });
+        if (si >= 0) out.push(d.prog.st[si].nm);
+      }
+      return out.join(' · ');
+    }};
+  needleAttach('main', wrap, function(){ return S.chartMap; });
+  needleUpdate('main');
 
   $('#chartInfo').textContent = 'ostatnie ' + fmtDur((t1 - t0) / 1000).replace(':', ' h ') + ' min';
 }
@@ -1898,6 +1943,7 @@ function parseBatch(txt){
 var BT = {A: null, B: null, id: null, note: {}};
 function openBatch(id){
   BT.id = id; BT.B = null;
+  if (NDL.bt) NDL.bt.t = null;
   $('#mBatch').hidden = false; $('#btBody').innerHTML = '<p class="note">Wczytuję partię…</p>';
   Promise.all([getText(base() + '/api/batch?id=' + encodeURIComponent(id), 15000), fetchJ(base() + '/api/batch?id=' + encodeURIComponent(id) + '&note=1', 6000).catch(function(){ return {}; })])
     .then(function(r){ BT.A = parseBatch(r[0]); BT.A.id = id; BT.note = r[1] || {}; renderBatch(); },
@@ -2010,6 +2056,20 @@ function drawBatchChart(){
   }
   if (BT.B) series(BT.B, true);
   series(BT.A, false);
+  // szpilka na wykresie partii
+  var A0 = BT.A;
+  BT.map = {pts: A0.rows.map(function(r){ return {t: r.s, v: r.v, h: r.h, st: r.st}; }), X: X, Xinv: function(px){ return (px - L) / (w - L - R) * smax; }, Y: Y,
+    t0: 0, t1: smax, L: L, R: R, T: T, B: B, w: w, h: h, gap: 150, liveOk: false,
+    cols: cols.concat([colK]), names: A0.names.slice(0, 4).concat(['Komora']),
+    label: function(sec, nar){ return (A0.head.t0 ? fmtClock((A0.head.t0 + sec) * 1000) + ' · ' : '') + fmtDur(sec) + (nar ? '' : ' od startu'); },
+    foot: function(sec){
+      var r = null; for (var k = 0; k < A0.rows.length; k++) if (A0.rows[k].s >= sec){ r = A0.rows[k]; break; }
+      if (!r || r.s - sec >= 60) return '';
+      var st = A0.head.st && r.st ? A0.head.st[r.st - 1] : null;
+      return 'grzałka ' + r.h + '%' + (r.set != null ? ' · zadana ' + Math.round(r.set) + '°' : '') + (st ? ' · ' + st.nm : '');
+    }};
+  needleAttach('bt', wrap, function(){ return BT.map; });
+  needleUpdate('bt');
 }
 $('#btClose').onclick = function(){ $('#mBatch').hidden = true; };
 $('#btCmp').onclick = function(){
@@ -2150,6 +2210,79 @@ function syncMonitor(force){
   if (want === S.monOn && !force) return;
   S.monOn = want;
   try{ A.monitor(want ? JSON.stringify({host: S.active, names: S.names, al: S.alarms, ev: d ? d.ev : 0}) : ''); }catch(e){}
+}
+
+
+/* ---------- szpilka na wykresie (jak w Radiu RMF): dotknij albo przeciągnij, pokazuje komorę i 4 sondy ---------- */
+var NDL = {};
+function needleAttach(key, wrap, getMap){
+  var N = NDL[key];
+  if (!N || N.wrap !== wrap){
+    var el = document.createElement('div');
+    el.className = 'ndl'; el.hidden = true;
+    el.innerHTML = '<i class="ndl-line"></i>' + [0, 1, 2, 3, 4].map(function(i){ return '<b class="ndl-dot" data-i="' + i + '"></b>'; }).join('') +
+      '<div class="ndl-box"><div class="ndl-head"><span class="ndl-time"></span><button class="ndl-x" type="button" aria-label="Schowaj szpilkę">✕</button></div><div class="ndl-rows"></div><div class="ndl-foot"></div></div>';
+    wrap.appendChild(el);
+    N = NDL[key] = {wrap: wrap, el: el, getMap: getMap, t: N ? N.t : null, live: N ? N.live : false, down: false};
+    var setFrom = function(e){
+      var m = N.getMap(); if (!m) return;
+      var r = wrap.getBoundingClientRect(), x = Math.max(m.L, Math.min(m.w - m.R, e.clientX - r.left));
+      N.live = m.liveOk && m.X(m.t1) - x < 14;
+      N.t = N.live ? m.t1 : m.Xinv(x);
+      needleUpdate(key);
+    };
+    wrap.addEventListener('pointerdown', function(e){
+      if (e.target.closest('.ndl-box')) return;
+      N.down = true; el.classList.remove('drag');
+      try{ wrap.setPointerCapture(e.pointerId); }catch(x){}
+      setFrom(e);
+    });
+    wrap.addEventListener('pointermove', function(e){ if (!N.down) return; el.classList.add('drag'); setFrom(e); });
+    var up = function(){ N.down = false; el.classList.remove('drag'); };
+    wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
+    el.querySelector('.ndl-x').addEventListener('click', function(e){ e.stopPropagation(); N.t = null; N.live = false; el.hidden = true; });
+  }
+  N.getMap = getMap;
+  return N;
+}
+// wartość serii w chwili t: interpolacja między sąsiednimi punktami (przerwa w danych = brak)
+function needleVal(pts, t, i, gap){
+  var a = null, b = null;
+  for (var k = 0; k < pts.length; k++){ if (pts[k].t <= t) a = pts[k]; else { b = pts[k]; break; } }
+  var va = a && a.v[i], vb = b && b.v[i];
+  if (va != null && vb != null && b.t - a.t <= gap) return va + (vb - va) * (t - a.t) / (b.t - a.t);
+  if (va != null && t - a.t <= gap / 2) return va;
+  if (vb != null && b.t - t <= gap / 2) return vb;
+  return null;
+}
+function needleUpdate(key){
+  var N = NDL[key]; if (!N || N.t == null) return;
+  var m = N.getMap(), el = N.el;
+  if (!m || !m.pts || m.pts.length < 2){ el.hidden = true; return; }
+  if (N.live) N.t = m.t1;
+  var t = N.t;
+  if (t < m.t0 || t > m.t1){ el.hidden = true; return; }
+  el.hidden = false;
+  var x = m.X(t);
+  el.style.setProperty('--x', x + 'px');
+  var line = el.querySelector('.ndl-line'); line.style.top = m.T + 'px'; line.style.height = (m.h - m.T - m.B) + 'px';
+  var rows = '', order = [4, 0, 1, 2, 3];
+  order.forEach(function(i){
+    var v = needleVal(m.pts, t, i, m.gap), dot = el.querySelector('.ndl-dot[data-i="' + i + '"]');
+    dot.hidden = v == null;
+    if (v == null) return;
+    dot.style.top = m.Y(v) + 'px'; dot.style.background = m.cols[i];
+    rows += '<span style="--lc:' + m.cols[i] + '"><i></i>' + esc(m.names[i]) + '</span><b class="num">' + fmtT(v) + '°</b>';
+  });
+  var nar = m.w < 460;
+  el.classList.toggle('nar', nar);
+  el.querySelector('.ndl-time').textContent = N.live ? 'teraz' : m.label(t, nar);
+  el.querySelector('.ndl-rows').innerHTML = rows || '<span>brak odczytu</span><b></b>';
+  el.querySelector('.ndl-foot').textContent = m.foot ? m.foot(t) : '';
+  // okienko po stronie, gdzie jest miejsce; na wąskim wykresie dosunięte do krawędzi
+  var box = el.querySelector('.ndl-box'), bw = box.offsetWidth || 150, gapPx = 12, left = x + gapPx;
+  if (left + bw > m.w + 10){ left = x - gapPx - bw; if (left < -10) left = Math.max(-10, m.w + 10 - bw); }
+  box.style.left = left + 'px';
 }
 
 if (S.board) setBoard(true);
