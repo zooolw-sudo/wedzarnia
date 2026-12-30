@@ -72,8 +72,8 @@ public class MainActivity extends Activity {
             getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean("fullscreen", false).commit();
         }
         try {
-            getWindow().setStatusBarColor(0xFF151C2B);
-            getWindow().setNavigationBarColor(0xFF0D121B);
+            getWindow().setStatusBarColor(0xFF0D1F19);
+            getWindow().setNavigationBarColor(0xFF0D1F19);
         } catch (Exception ignored) { }
         fullscreen = getSharedPreferences("ui", MODE_PRIVATE).getBoolean("fullscreen", true);
         keepOn = getSharedPreferences("ui", MODE_PRIVATE).getBoolean("keepOn", true);
@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
             showMessage("Nie można uruchomić ekranu aplikacji.\n\nZaktualizuj albo włącz „Android System WebView” i „Chrome” w Sklepie Play, potem otwórz Wędzarnię ponownie.\n\n" + e);
             return;
         }
-        web.setBackgroundColor(0xFF0D121B);
+        web.setBackgroundColor(0xFF0D1F19);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -185,8 +185,8 @@ public class MainActivity extends Activity {
     private void showMessage(String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(0xFFE7EBF2);
-        tv.setBackgroundColor(0xFF0D121B);
+        tv.setTextColor(0xFFF2EFE2);
+        tv.setBackgroundColor(0xFF0D1F19);
         tv.setTextSize(18);
         tv.setGravity(Gravity.CENTER);
         int p = (int) (24 * getResources().getDisplayMetrics().density);

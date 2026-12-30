@@ -112,7 +112,7 @@ Dioda na płytce: świeci = grzałka włączona, miga = brak połączenia z WiFi
 
 Od wersji 1.1.0 sterownik aktualizuje się bez kabla. Aplikacja ma w sobie program zbudowany z tej samej wersji kodu, więc ESP32 nie potrzebuje internetu.
 
-1. Ustawienia → **Program sterownika**: wersja w sterowniku i w aplikacji. Gdy aplikacja ma nowszą, pojawia się podpowiedź i przycisk **Aktualizuj**.
+1. Ustawienia → Sterownik → **Program sterownika**: wersja w sterowniku i w aplikacji. Gdy aplikacja ma nowszą, pojawia się podpowiedź i przycisk **Aktualizuj**.
 2. Aktualizuj → potwierdź. Aplikacja wysyła program z paskiem postępu (ok. 820 kB), sterownik sprawdza sumę kontrolną, zapisuje program w drugim miejscu i uruchamia się ponownie.
 3. Gdy sterownik zgłosi się z nową wersją, aplikacja pokazuje „Gotowe”.
 
@@ -127,7 +127,7 @@ Numer wersji jest w `FW_VERSION` na początku `wedzarnia.ino` – przy każdej z
 
 ## Kalibracja
 
-W aplikacji: Ustawienia → Kalibracja sond. Tabela pokazuje odczyt i stan kalibracji każdej sondy (fabryczna / 1 punkt / 2 punkty).
+W aplikacji: Ustawienia → Sondy → Kalibracja sond. Tabela pokazuje odczyt i stan kalibracji każdej sondy (fabryczna / 1 punkt / 2 punkty).
 
 **Każda sonda osobno** – przycisk **Kalibruj** przy sondzie otwiera okno z dużym odczytem na żywo i wskaźnikiem stabilności (odczyt stabilny = zmiana do 0,3 °C przez 20 s):
 
@@ -180,7 +180,7 @@ Dotknij wykresu w dowolnym miejscu – pojawi się czerwona szpilka (jak w Radiu
 
 Sterownik sam przechodzi między etapami – tablet może być wyłączony, a zanik WiFi niczego nie przerywa. W programie liczą się sondy **z celem** (cel „—” = sonda tylko do podglądu). „Zakończ etap teraz” przechodzi od razu dalej. Przyciski −/+ zmieniają temperaturę bieżącego etapu.
 
-Receptury są w pamięci ESP32 (menu ☰ → Receptury): lista ostatnio używanych na górze, Edytuj, Duplikuj, Usuń, eksport i import pliku jako kopia zapasowa. Na start są trzy **przykłady** (boczek, kiełbasa, szynka Delta-T) – dopasuj je do swoich przepisów.
+Receptury są w pamięci ESP32 (przycisk **Receptury**): lista ostatnio używanych na górze, Edytuj, Duplikuj, Usuń, eksport i import pliku jako kopia zapasowa. Na start są trzy **przykłady** (boczek, kiełbasa, szynka Delta-T) – dopasuj je do swoich przepisów.
 
 ## P70 – pasteryzacja
 
@@ -198,13 +198,13 @@ Szacowany czas do celu liczy model nagrzewania (temperatura mięsa dąży do tem
 
 ## Energia
 
-Licznik kWh i kosztu z czasu pracy grzałki i jej mocy (Ustawienia → Energia: moc w W i cena za kWh) – na ekranie w trakcie wędzenia, w archiwum i w raporcie, plus licznik całkowity wędzarni. Dokładność zależy od podanej mocy (sprawdź watomierzem).
+Licznik kWh i kosztu z czasu pracy grzałki i jej mocy (Ustawienia → Proces → Energia: moc w W i cena za kWh) – na ekranie w trakcie wędzenia, w archiwum i w raporcie, plus licznik całkowity wędzarni. Dokładność zależy od podanej mocy (sprawdź watomierzem).
 
 ## PIN i tryb tablicy
 
-**PIN** (Ustawienia → PIN, 4–8 cyfr) blokuje start, stop, ustawienia, kalibrację, aktualizację, WiFi, receptury i usuwanie partii – także z przeglądarki. Podgląd działa bez PIN-u. Aplikacja pamięta PIN przez 10 min albo stale na wybranym urządzeniu. 5 błędnych prób = minuta blokady. Zapomniany PIN: przytrzymaj **BOOT** 5 s (kasuje PIN i WiFi).
+**PIN** (Ustawienia → Sterownik → PIN, 4–8 cyfr) blokuje start, stop, ustawienia, kalibrację, aktualizację, WiFi, receptury i usuwanie partii – także z przeglądarki. Podgląd działa bez PIN-u. Aplikacja pamięta PIN przez 10 min albo stale na wybranym urządzeniu. 5 błędnych prób = minuta blokady. Zapomniany PIN: przytrzymaj **BOOT** 5 s (kasuje PIN i WiFi).
 
-**Tryb tablicy** (menu ☰): duże cyfry komory i sond, etap programu, bez przycisków; ekran nie gaśnie, nocą (22–6) przyciemnia się, a alarm go rozjaśnia.
+**Tryb tablicy** (przycisk **Tablica**): duże cyfry komory i sond, etap programu, bez przycisków; ekran nie gaśnie, nocą (22–6) przyciemnia się, a alarm go rozjaśnia.
 
 ## API (dla ciekawych)
 
